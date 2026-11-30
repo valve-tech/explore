@@ -9,6 +9,7 @@ import { LensPanels } from "../components/networkHealth/LensPanels";
 import { PositionHeatmap } from "../components/networkHealth/PositionHeatmap";
 import { MinersPanel } from "../components/networkHealth/MinersPanel";
 import { BlockTable } from "../components/networkHealth/BlockTable";
+import { BaseFeeChart } from "../components/networkHealth/BaseFeeChart";
 import { ChainMenu } from "../components/networkHealth/ChainMenu";
 import { WindowSelector } from "../components/networkHealth/WindowSelector";
 import { NetworkHealthSkeleton } from "../components/networkHealth/NetworkHealthSkeleton";
@@ -108,6 +109,7 @@ function NetworkHealthView() {
             symbol={symbol}
             headBlock={data.headBlock}
           />
+          <BaseFeeChart blocks={data.blocks} />
           <LensPanels
             aggregate={data.aggregate}
             symbol={symbol}
