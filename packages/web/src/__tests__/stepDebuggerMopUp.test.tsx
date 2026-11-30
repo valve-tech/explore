@@ -255,8 +255,7 @@ describe("StepDebugger mop-up", () => {
   it("go-to-definition couples the cursor when an identifier resolves to a mapped line", () => {
     renderDebugger();
     fireEvent.click(screen.getByRole("button", { name: "Next SSTORE (S)" }));
-    // Click the `balances` identifier → findDefinitionLine resolves line 2,
-    // and the cursor-coupling loop (514-520) finds pc 0 mapping to line 2.
+    // Clicking the `balances` identifier must not break the source view.
     const ident = screen.getAllByText("balances")[0];
     if (ident) fireEvent.click(ident);
     expect(screen.getAllByText("transfer").length).toBeGreaterThan(0);

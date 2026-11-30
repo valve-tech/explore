@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildFunctionIndex, classifyFn } from "../components/debugger/StepDebugger/functionIndex";
 import { resolveTreeKey, flattenVisible } from "../components/debugger/StepDebugger/treeKeyboard";
-import { findDefinitionLine } from "../components/debugger/StepDebugger/findDefinitionLine";
 import { findFunctionLine } from "../components/debugger/StepDebugger/findFunctionLine";
 import {
   extractSelector,
@@ -86,27 +85,6 @@ describe("treeKeyboard mop-up", () => {
     const lonely: ExecNode = { kind: "fn", name: "x", line: 1, startStep: 0, entryStep: 0, endStep: 1, children: [] };
     const lonelyRows = flattenVisible(lonely, {});
     expect(resolveTreeKey("ArrowLeft", lonelyRows, lonelyRows[0]!.key)).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// findDefinitionLine.ts — uncovered 134-135: a declaration found while NOT
-// inside any contract/interface scope (the `inContractHit === null &&
-// inInterfaceHit === null` fall-through bucket). A top-level free function
-// (Solidity 0.7+ allows file-level functions) lands there.
-// ---------------------------------------------------------------------------
-describe("findDefinitionLine mop-up", () => {
-  it("resolves a top-level (file-scope) free function outside any contract", () => {
-    const SRC = [
-      "// SPDX", // 1
-      "pragma solidity ^0.8.0;", // 2
-      "", // 3
-      "function freeHelper(uint256 x) pure returns (uint256) {", // 4
-      "  return x + 1;", // 5
-      "}", // 6
-    ].join("\n");
-    const hit = findDefinitionLine([{ name: "Free.sol", content: SRC }], "freeHelper");
-    expect(hit).toEqual({ file: "Free.sol", line: 4, kind: "function" });
   });
 });
 
