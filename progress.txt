@@ -29,6 +29,12 @@ at the current step, then the click hint. The card replaced the native title.
   their type and base slot only.
 - Both return null when unsure. A missing value is fine; a wrong one is a bug.
 
+Verified again on 2026-11-30 on a multi-call PulseX swap
+(0xaf3d571a…0fe6, 7 calls, replayed on an Anvil fork of 28194443):
+`value`/`token` in TransferHelper.safeTransferFrom match the calldata;
+`reserve0`/`reserve1` in PulseXPair.getReserves match the pair's first Sync,
+which the OPUS token's swapBack emitted earlier in the same tx.
+
 Verified in a browser on 2026-11-23, PulseX swap
 0xc1c8c8f0…5200 replayed on an Anvil fork of block 28132058:
 `amountIn` = 350852270 (matches the calldata); in PulseXPair at step 649,
