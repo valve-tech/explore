@@ -8,6 +8,27 @@
 
 # Explore (trace) — Progress
 
+## 2026-12-03 Popovers render through a portal
+
+Bug: "Rows per page" at the bottom of an address's Transactions tab opened
+downward inside the table card's overflow-hidden, so the options were cut off.
+A /code-review found the same clipping in five more overlays.
+- Shared pieces in primitives/: popoverPlacement.ts (pure placement: flips up
+  or left, caps width and height, never an empty box), usePopover.ts (state,
+  follows the trigger through scrolls and layout shifts, closes on outside
+  click, Escape, Tab, resize, or the trigger leaving the viewport), and
+  Popover.tsx (the portal, plus moveFocus for arrow keys).
+- Moved onto it: Dropdown, TxRowActions "More actions", AddToWorkspaceButton
+  (clipped in the Cmd-K palette), WalletConnectButton (opened off-screen in
+  the phone drawer), CallFrameRow's hover card. The Sidebar group info tip now
+  uses the portal Tooltip.
+- Dropdown now does what its comment claimed: focus moves to the selected
+  option, arrows/Home/End move, Escape and Tab return focus to the button.
+- Not browser-checked: the wallet popover in the phone drawer (needs a
+  connected wallet). Its unit tests pass.
+- Do not close a popover on every scroll: the palette scrolls its own list when
+  a row is highlighted, which closed the workspace picker as it opened.
+
 ## 2026-11-26 Curated RPC list replaces chainlist suggestions
 
 - packages/web/src/lib/rpcCurated.json holds the endpoints Settings offers, per chain. rpcSuggestions.ts reads it; @valve-tech/rpc-collector is no longer a web dependency, and the bundle-boundary test that guarded its 272 KB dataset is gone.

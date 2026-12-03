@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Tooltip } from "../../primitives/Tooltip";
+import { Popover } from "../../primitives/Popover";
+import { placePopover, type PopoverPlacement } from "../../primitives/popoverPlacement";
 import { lookupWellKnown } from "../../../lib/wellKnownSignatures";
 import { bestMatchSignature } from "./callTreeHelpers";
 import { CALL_TYPE_BORDER } from "./theme";
@@ -49,7 +51,10 @@ export function CallFrameRow({
   const key = nodeKey(node);
 
   const expanded = isRowExpanded(key, depth, expandedOverrides);
-  const [hovered, setHovered] = useState(false);
+  // Where the frame's hover card goes, or null when the row is not hovered.
+  // The card is a portal, so the call tree's scroll area cannot clip it.
+  const [hoverAt, setHoverAt] = useState<PopoverPlacement | null>(null);
+  const hovered = hoverAt !== null;
   const hasChildren = node.children.length > 0;
 
   const selector = frame.input?.length >= 10 ? frame.input.slice(0, 10).toLowerCase() : "";
@@ -131,8 +136,16 @@ export function CallFrameRow({
         data-node-key={key}
         className={`flex items-center gap-tight pr-2 py-1 cursor-pointer text-xs relative whitespace-nowrap theme-mono${isSelected ? " bs-l-accent-in" : ""}`}
         onClick={() => { onJumpTo(jumpStep, jumpHint); onSelect?.(frame); onSelectKey?.(key); }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onMouseEnter={(e) =>
+          setHoverAt(
+            placePopover(
+              e.currentTarget.getBoundingClientRect(),
+              { width: window.innerWidth, height: window.innerHeight },
+              { side: "right", wantWidth: 360, wantHeight: 110 },
+            ),
+          )
+        }
+        onMouseLeave={() => setHoverAt(null)}
         style={{
           backgroundColor: bgColor,
         }}
@@ -248,22 +261,17 @@ export function CallFrameRow({
           </span>
         )}
 
-        {hovered && (
-          <div
-            className="absolute left-full ml-2 z-20 px-3 py-2 shadow-lg text-xs whitespace-nowrap theme-secondary-bg theme-text theme-mono"
-            style={{
-              boxShadow: "0 0 0 1px var(--color-border-default)",
-              top: "50%",
-              transform: "translateY(-50%)",
-            }}
-          >
+        <Popover
+          place={hoverAt}
+          className="pointer-events-none px-3 py-2 text-xs break-all theme-secondary-bg theme-text theme-mono"
+          style={{ boxShadow: "0 0 0 1px var(--color-border-default)" }}
+        >
             <div className="theme-danger">{frame.type}</div>
             {resolvedSig && <div>{resolvedSig}</div>}
             {frame.to && <div className="theme-text-muted">{frame.to}</div>}
             <div className="theme-text-muted">gas: {frame.gasUsed}</div>
             {frame.error && <div className="theme-danger">error: {frame.error}</div>}
-          </div>
-        )}
+        </Popover>
       </div>
 
       {/* Children — sub-call frames and internal functions, already interleaved

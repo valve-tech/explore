@@ -5,6 +5,8 @@ import { useWorkspaces } from "../../hooks/useWorkspaces";
 import { useActiveChainId } from "../../lib/activeChain";
 import type { WorkspaceItemKind } from "../../lib/workspace/types";
 import { Tooltip } from "../primitives/Tooltip";
+import { usePopover } from "../primitives/usePopover";
+import { Popover } from "../primitives/Popover";
 
 /**
  * Drop-in button (used inside detail-page headers, next to EntityActionBar)
@@ -28,7 +30,9 @@ export function AddToWorkspaceButton({
   chainId?: number;
   compact?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  // A portal popover: the command palette's scroll area and a card's overflow
+  // cannot clip it, and it opens upward near the bottom of the viewport.
+  const pop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 240 });
   const { workspaces, create, addToWorkspace } = useWorkspaces();
   const navigate = useNavigate();
   const activeChainId = useActiveChainId();
@@ -39,7 +43,7 @@ export function AddToWorkspaceButton({
   const handlePick = async (id: string) => {
     await addToWorkspace.mutateAsync({ id, kind, value, chainId: pinnedChainId });
     setJustAdded(id);
-    setTimeout(() => setOpen(false), 800);
+    setTimeout(() => pop.close(), 800);
   };
 
   const handleCreateAndAdd = async (e: { preventDefault: () => void }) => {
@@ -47,16 +51,18 @@ export function AddToWorkspaceButton({
     if (!newName.trim()) return;
     const ws = await create.mutateAsync({ name: newName.trim() });
     await addToWorkspace.mutateAsync({ id: ws.id, kind, value, chainId: pinnedChainId });
-    setOpen(false);
+    pop.close();
     setNewName("");
     navigate(`/workspace/${ws.id}`);
   };
 
   const trigger = compact ? (
-    <Tooltip label="Add to Workspace">
+    <Tooltip label={pop.open ? "" : "Add to Workspace"}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        ref={pop.triggerRef}
+        aria-expanded={pop.open}
+        onClick={pop.toggle}
         aria-label="Add to Workspace"
         className="flex items-center justify-center w-7 h-7 transition-colors theme-text-muted"
         style={{ backgroundColor: "transparent", boxShadow: "inset 0 0 0 1px var(--color-border-muted)" }}
@@ -66,8 +72,10 @@ export function AddToWorkspaceButton({
     </Tooltip>
   ) : (
     <button
+      ref={pop.triggerRef}
       type="button"
-      onClick={() => setOpen((v) => !v)}
+      aria-expanded={pop.open}
+      onClick={pop.toggle}
       className="inline-flex items-center gap-tight text-xs px-3 py-1.5 theme-tertiary-bg theme-text-secondary"
       style={{ boxShadow: "inset 0 0 0 1px var(--color-border-muted)" }}
     >
@@ -79,11 +87,12 @@ export function AddToWorkspaceButton({
   return (
     <div className="relative inline-block">
       {trigger}
-      {open && (
-        <div
-          className="absolute right-0 z-50 w-72 mt-1 card p-2 space-y-1"
-          style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}
-        >
+      <Popover
+        place={pop.place}
+        panelRef={pop.panelRef}
+        className="w-72 card p-2 space-y-1"
+        style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }}
+      >
           <div className="text-[10px] uppercase tracking-widest px-2 pt-1 pb-2 theme-text-muted">
             Add this {kind} to…
           </div>
@@ -131,8 +140,7 @@ export function AddToWorkspaceButton({
               </button>
             )}
           </form>
-        </div>
-      )}
+      </Popover>
     </div>
   );
 }

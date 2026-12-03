@@ -5,13 +5,16 @@
  * the row's default click (which usually navigates to the tx detail).
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, type Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { copyToClipboard } from "../../lib/clipboard";
 import { scanPath } from "../../lib/scanRoutes";
 import { useActiveChainId } from "../../lib/activeChain";
 import { Tooltip } from "../primitives/Tooltip";
+import { usePopover } from "../primitives/usePopover";
+import { Popover, moveFocus } from "../primitives/Popover";
+import type { PopoverPlacement } from "../primitives/popoverPlacement";
 
 interface Props {
   /** Transaction hash to act on. */
@@ -27,7 +30,9 @@ export default function TxRowActions({
   contractAddress,
   compact = false,
 }: Props) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The menu renders through a portal, so the table's scroll area and card
+  // cannot clip it, and it opens upward on the last rows.
+  const menu = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 3 * 34 + 8 });
   const navigate = useNavigate();
 
   const handle = (e: React.MouseEvent, fn: () => void) => {
@@ -73,16 +78,18 @@ export default function TxRowActions({
         title="More actions"
         icon="heroicons:ellipsis-horizontal"
         compact={compact}
-        onClick={(e) => handle(e, () => setMenuOpen((v) => !v))}
+        buttonRef={menu.triggerRef}
+        expanded={menu.open}
+        onClick={(e) => handle(e, menu.toggle)}
       />
 
-      {menuOpen && (
-        <ActionMenu
-          hash={hash}
-          contractAddress={contractAddress}
-          onClose={() => setMenuOpen(false)}
-        />
-      )}
+      <ActionMenu
+        hash={hash}
+        contractAddress={contractAddress}
+        place={menu.place}
+        panelRef={menu.panelRef}
+        onClose={() => menu.close()}
+      />
     </div>
   );
 }
@@ -96,15 +103,24 @@ function ActionIcon({
   icon,
   compact,
   onClick,
+  buttonRef,
+  expanded,
 }: {
   title: string;
   icon: string;
   compact: boolean;
   onClick: (e: React.MouseEvent) => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+  /** Set on a button that opens a menu. */
+  expanded?: boolean;
 }) {
   return (
-    <Tooltip label={title}>
+    // An open menu hides the tooltip, so the two never overlap.
+    <Tooltip label={expanded ? "" : title}>
       <button
+        ref={buttonRef}
+        aria-haspopup={expanded === undefined ? undefined : "menu"}
+        aria-expanded={expanded}
         onClick={onClick}
         aria-label={title}
         className="flex items-center justify-center transition-colors hover:opacity-100"
@@ -125,13 +141,16 @@ function ActionIcon({
 function ActionMenu({
   hash,
   contractAddress,
+  place,
+  panelRef,
   onClose,
 }: {
   hash: string;
   contractAddress?: string | null;
+  place: PopoverPlacement | null;
+  panelRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const chainId = useActiveChainId();
   const goto = (href: string): void => {
@@ -142,21 +161,11 @@ function ActionMenu({
     }
   };
 
-  // Close on outside click + Escape.
+  // Move focus to the first item when the menu opens.
+  const open = place !== null;
   useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+    if (open) panelRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+  }, [open, panelRef]);
 
   const items: Array<{
     label: string;
@@ -194,22 +203,22 @@ function ActionMenu({
   ];
 
   return (
-    <div
-      ref={ref}
-      className="card absolute z-30 mt-1"
-      style={{
-        backgroundColor: "var(--color-bg-card)",
-        minWidth: 200,
-        // Position the menu just below the actions row. The parent has
-        // position-static; this absolute anchor places it relative to the
-        // nearest positioned ancestor — usually the row's table cell.
-        right: 0,
+    <Popover
+      place={place}
+      panelRef={panelRef}
+      role="menu"
+      ariaLabel="More actions"
+      className="card"
+      style={{ backgroundColor: "var(--color-bg-card)", minWidth: 200 }}
+      onKeyDown={(e) => {
+        if (moveFocus(panelRef.current, e.key)) e.preventDefault();
       }}
     >
       <ul>
         {items.map((it) => (
           <li key={it.label}>
             <button
+              role="menuitem"
               onClick={(e) => {
                 e.stopPropagation();
                 if (it.enabled) it.onClick();
@@ -238,7 +247,7 @@ function ActionMenu({
           </li>
         ))}
       </ul>
-    </div>
+    </Popover>
   );
 }
 

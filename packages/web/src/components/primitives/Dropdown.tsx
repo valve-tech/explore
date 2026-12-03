@@ -1,16 +1,27 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Icon } from "@iconify/react";
+import { usePopover } from "./usePopover";
+import { Popover, moveFocus } from "./Popover";
 
 export interface DropdownOption<T extends string> {
   value: T;
   label: ReactNode;
 }
 
+/** One option row is about this tall, so the list can ask for its height. */
+const ROW_H = 28;
+
 /**
  * Menu-based replacement for native <select>, which renders inconsistently
- * across browsers/OSes and can't be themed. A button opens a popover listbox
- * styled with the app's box-shadow borders; closes on select, outside-click,
- * or Escape. Keyboard: Enter/Space toggles, arrows move, Escape closes.
+ * across browsers/OSes and can't be themed. A button opens a listbox styled
+ * with the app's box-shadow borders.
+ *
+ * The list renders through <Popover>, so a card or table with overflow never
+ * clips it, and it opens upward near the bottom of the viewport.
+ *
+ * Keyboard: Enter/Space on the button opens the list and focuses the
+ * selected option. ArrowUp/ArrowDown/Home/End move, Enter picks, Escape
+ * closes, and Tab closes and moves on. Focus returns to the button.
  */
 export function Dropdown<T extends string>({
   value,
@@ -29,35 +40,30 @@ export function Dropdown<T extends string>({
   className?: string;
   buttonClassName?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const pop = usePopover<HTMLButtonElement>({ align, wantHeight: options.length * ROW_H + 8 });
+  const { open, panelRef } = pop;
 
+  // Move focus into the list when it opens, onto the selected option.
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+    const panel = panelRef.current;
+    const target =
+      panel?.querySelector<HTMLElement>('[aria-selected="true"]') ??
+      panel?.querySelector<HTMLElement>('[role="option"]');
+    target?.focus();
+  }, [open, panelRef]);
 
   const current = options.find((o) => o.value === value);
 
   return (
-    <div ref={ref} className={`relative inline-block ${className}`}>
+    <div className={`relative inline-block ${className}`}>
       <button
+        ref={pop.triggerRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        onClick={() => setOpen((o) => !o)}
+        onClick={pop.toggle}
         className={`flex items-center gap-inline px-2.5 py-1.5 text-xs transition-colors theme-input-bg theme-text-secondary bs-in-muted ${buttonClassName}`}
       >
         <span className="truncate">{current?.label ?? value}</span>
@@ -67,37 +73,40 @@ export function Dropdown<T extends string>({
         />
       </button>
 
-      {open && (
-        <div
-          role="listbox"
-          aria-label={ariaLabel}
-          className={`card absolute z-30 mt-1 min-w-full theme-card-bg ${align === "right" ? "right-0" : "left-0"}`}
-        >
-          {options.map((o) => {
-            const selected = o.value === value;
-            return (
-              <button
-                key={o.value}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={() => {
-                  onChange(o.value);
-                  setOpen(false);
-                }}
-                className={`w-full flex items-center gap-inline px-3 py-1.5 text-xs text-left whitespace-nowrap transition-colors bg-transparent ${selected ? "theme-accent" : "theme-text"}`}
-              >
-                <Icon
-                  icon="heroicons:check"
-                  className="w-3 h-3 shrink-0"
-                  style={{ opacity: selected ? 1 : 0 }}
-                />
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <Popover
+        place={pop.place}
+        panelRef={panelRef}
+        role="listbox"
+        ariaLabel={ariaLabel}
+        className="card theme-card-bg"
+        onKeyDown={(e) => {
+          if (moveFocus(panelRef.current, e.key, '[role="option"]')) e.preventDefault();
+        }}
+      >
+        {options.map((o) => {
+          const selected = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="option"
+              aria-selected={selected}
+              onClick={() => {
+                onChange(o.value);
+                pop.close(true);
+              }}
+              className={`w-full flex items-center gap-inline px-3 py-1.5 text-xs text-left whitespace-nowrap transition-colors bg-transparent ${selected ? "theme-accent" : "theme-text"}`}
+            >
+              <Icon
+                icon="heroicons:check"
+                className="w-3 h-3 shrink-0"
+                style={{ opacity: selected ? 1 : 0 }}
+              />
+              {o.label}
+            </button>
+          );
+        })}
+      </Popover>
     </div>
   );
 }

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { MIN_POPOVER_HEIGHT, placePopover, POPOVER_EDGE, POPOVER_GAP } from "../components/primitives/popoverPlacement";
+
+const vp = { width: 1440, height: 900 };
+const rect = (top: number, left = 100, w = 80, h = 30) => ({ top, bottom: top + h, left, right: left + w, width: w });
+
+describe("placePopover below", () => {
+  it("opens below when there is room", () => {
+    const p = placePopover(rect(100), vp, { wantHeight: 120 });
+    expect(p.top).toBe(130 + POPOVER_GAP);
+    expect(p.bottom).toBeUndefined();
+    expect(p.maxHeight).toBe(900 - 130 - POPOVER_GAP - POPOVER_EDGE);
+  });
+  it("opens above near the bottom of the viewport", () => {
+    const p = placePopover(rect(845), vp, { wantHeight: 120 });
+    expect(p.top).toBeUndefined();
+    expect(p.bottom).toBe(900 - 845 + POPOVER_GAP);
+    expect(p.maxHeight).toBe(845 - POPOVER_GAP - POPOVER_EDGE);
+  });
+  it("never opens as an empty box when both sides are tiny", () => {
+    const short = { width: 400, height: 100 };
+    const p = placePopover(rect(30, 10, 80, 40), short, { wantHeight: 120 });
+    expect(p.maxHeight).toBeGreaterThanOrEqual(MIN_POPOVER_HEIGHT);
+    expect(p.top).toBeGreaterThanOrEqual(POPOVER_EDGE);
+  });
+  it("aligns to the trigger's left or right edge and matches its width", () => {
+    expect(placePopover(rect(100, 200), vp)).toMatchObject({ left: 200, minWidth: 80 });
+    expect(placePopover(rect(100, 200), vp, { align: "right" })).toMatchObject({ right: 1440 - 280 });
+  });
+  it("caps the width so the popover cannot run off either side", () => {
+    expect(placePopover(rect(100, 300), { width: 375, height: 700 }).maxWidth).toBe(375 - 300 - POPOVER_EDGE);
+    expect(placePopover(rect(100, 10, 60), { width: 375, height: 700 }, { align: "right" }).maxWidth).toBe(70 - POPOVER_EDGE);
+  });
+  it("never sits closer than the edge margin", () => {
+    expect(placePopover(rect(100, -50), vp).left).toBe(POPOVER_EDGE);
+    expect(placePopover(rect(100, 1400, 80), vp, { align: "right" }).right).toBe(POPOVER_EDGE);
+  });
+});
+
+describe("placePopover right", () => {
+  it("opens to the right of the trigger when there is room", () => {
+    const p = placePopover(rect(200, 100, 300), vp, { side: "right", wantWidth: 360 });
+    expect(p.left).toBe(400 + POPOVER_GAP);
+    expect(p.right).toBeUndefined();
+  });
+  it("flips to the left near the right edge", () => {
+    const p = placePopover(rect(200, 1000, 400), vp, { side: "right", wantWidth: 360 });
+    expect(p.left).toBeUndefined();
+    expect(p.right).toBe(1440 - 1000 + POPOVER_GAP);
+    expect(p.maxWidth).toBe(1000 - POPOVER_GAP - POPOVER_EDGE);
+  });
+  it("keeps the card inside the viewport vertically", () => {
+    const p = placePopover(rect(880, 100, 300), vp, { side: "right", wantHeight: 110 });
+    expect(p.top! + 110).toBeLessThanOrEqual(900 - POPOVER_EDGE);
+  });
+});

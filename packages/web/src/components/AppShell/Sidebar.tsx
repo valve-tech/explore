@@ -74,7 +74,8 @@ export function Sidebar({
                   className="flex items-center gap-tight px-1 text-[10px] uppercase tracking-widest font-semibold theme-text-muted"
                 >
                   <span>{group.label}</span>
-                  <span className="group/info relative inline-flex items-center">
+                  {/* The portal Tooltip: the nav's scroll area cannot clip it. */}
+                  <Tooltip label={group.hint} side="bottom" wrap className="items-center normal-case tracking-normal font-normal">
                     <button
                       type="button"
                       aria-label={`${group.label}: ${group.hint}`}
@@ -82,13 +83,7 @@ export function Sidebar({
                     >
                       <Icon icon="heroicons:information-circle" className="w-3 h-3" />
                     </button>
-                    <span
-                      role="tooltip"
-                      className="card pointer-events-none absolute top-full left-0 mt-1 z-50 hidden group-hover/info:block w-44 px-2 py-1.5 text-[11px] leading-snug normal-case tracking-normal font-normal theme-card-bg theme-text-secondary"
-                    >
-                      {group.hint}
-                    </span>
-                  </span>
+                  </Tooltip>
                 </div>
               )}
             </div>
