@@ -32,7 +32,7 @@ export function AddToWorkspaceButton({
 }) {
   // A portal popover: the command palette's scroll area and a card's overflow
   // cannot clip it, and it opens upward near the bottom of the viewport.
-  const pop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 240 });
+  const pop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 240, wantWidth: 288 });
   const { workspaces, create, addToWorkspace } = useWorkspaces();
   const navigate = useNavigate();
   const activeChainId = useActiveChainId();

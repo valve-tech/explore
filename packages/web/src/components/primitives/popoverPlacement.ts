@@ -40,7 +40,11 @@ export interface PlaceOptions {
   align?: "left" | "right";
   /** The height the popover would like. Decides when to flip. */
   wantHeight?: number;
-  /** The width the popover would like. Decides when a "right" popover flips. */
+  /**
+   * The width the popover would like. A "right" popover flips to the left of
+   * its trigger, and a "below" popover lines up with the other trigger edge,
+   * when the chosen side has less room than this and the other side has more.
+   */
   wantWidth?: number;
 }
 
@@ -78,8 +82,17 @@ function placeBelow(
     vertical = { top, maxHeight };
   }
 
+  // Line up with the requested trigger edge unless that leaves less than the
+  // wanted width and the other edge leaves more.
+  const roomIfRight = anchor.right - POPOVER_EDGE;
+  const roomIfLeft = viewport.width - anchor.left - POPOVER_EDGE;
+  let align = opts.align ?? "left";
+  if (opts.wantWidth !== undefined) {
+    if (align === "right" && roomIfRight < opts.wantWidth && roomIfLeft > roomIfRight) align = "left";
+    else if (align === "left" && roomIfLeft < opts.wantWidth && roomIfRight > roomIfLeft) align = "right";
+  }
   const horizontal =
-    opts.align === "right"
+    align === "right"
       ? (() => {
           const right = clamp(viewport.width - anchor.right, POPOVER_EDGE, viewport.width);
           return { right, maxWidth: Math.max(0, viewport.width - right - POPOVER_EDGE) };

@@ -31,6 +31,19 @@ describe("placePopover below", () => {
     expect(placePopover(rect(100, 300), { width: 375, height: 700 }).maxWidth).toBe(375 - 300 - POPOVER_EDGE);
     expect(placePopover(rect(100, 10, 60), { width: 375, height: 700 }, { align: "right" }).maxWidth).toBe(70 - POPOVER_EDGE);
   });
+  it("switches to the other trigger edge when the requested one has no room", () => {
+    const phone = { width: 375, height: 740 };
+    const p = placePopover(rect(400, 70, 20), phone, { align: "right", wantWidth: 200 });
+    expect(p.right).toBeUndefined();
+    expect(p.left).toBe(70);
+    expect(p.maxWidth).toBeGreaterThanOrEqual(200);
+    const q = placePopover(rect(400, 330, 20), phone, { align: "left", wantWidth: 200 });
+    expect(q.left).toBeUndefined();
+    expect(q.right).toBe(375 - 350);
+  });
+  it("keeps the requested edge without a wanted width", () => {
+    expect(placePopover(rect(400, 70, 20), { width: 375, height: 740 }, { align: "right" }).right).toBe(375 - 90);
+  });
   it("never sits closer than the edge margin", () => {
     expect(placePopover(rect(100, -50), vp).left).toBe(POPOVER_EDGE);
     expect(placePopover(rect(100, 1400, 80), vp, { align: "right" }).right).toBe(POPOVER_EDGE);

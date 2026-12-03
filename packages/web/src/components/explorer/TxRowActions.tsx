@@ -32,7 +32,7 @@ export default function TxRowActions({
 }: Props) {
   // The menu renders through a portal, so the table's scroll area and card
   // cannot clip it, and it opens upward on the last rows.
-  const menu = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 3 * 34 + 8 });
+  const menu = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 3 * 34 + 8, wantWidth: 200 });
   const navigate = useNavigate();
 
   const handle = (e: React.MouseEvent, fn: () => void) => {

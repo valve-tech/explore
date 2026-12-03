@@ -23,8 +23,8 @@ export function WalletConnectButton() {
   const { disconnect } = useDisconnect();
   // Both overlays are portal popovers. In the phone drawer the button sits at
   // the bottom of the screen, so they must be free to open upward.
-  const pop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 140 });
-  const errPop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 80 });
+  const pop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 140, wantWidth: 256 });
+  const errPop = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 80, wantWidth: 256 });
   const { openPopover: showErrBox, close: hideErrBox } = errPop;
 
   // We only configured the injected() connector, so there's exactly one.
