@@ -56,6 +56,31 @@ export function describeFailure(err: unknown): string {
   return "The request failed for an unknown reason.";
 }
 
+/**
+ * A section state tagged with the request it answers. A background refresh
+ * sends the same request again, so the tag does not change and the rows stay
+ * on screen. A new page, size, address or retry changes the tag, and the
+ * section shows its loading card until the new answer lands.
+ */
+export interface Keyed<T> {
+  key: string;
+  state: SectionState<T>;
+}
+
+/** The state to show for `key`: the stored one if it answers this request. */
+export function stateFor<T>(stored: Keyed<T>, key: string): SectionState<T> {
+  return stored.key === key ? stored.state : LOADING;
+}
+
+/**
+ * Store a fresh answer. A failed refresh keeps the rows it would replace:
+ * one slow poll must not blank a list the reader is looking at.
+ */
+export function settleKeyed<T>(prev: Keyed<T>, key: string, next: SectionState<T>): Keyed<T> {
+  if (next.status === "failed" && prev.key === key && prev.state.status === "ready") return prev;
+  return { key, state: next };
+}
+
 /** Map one settled promise onto a section state. Never throws. */
 export function toSectionState<T>(result: PromiseSettledResult<T>): SectionState<T> {
   return result.status === "fulfilled"

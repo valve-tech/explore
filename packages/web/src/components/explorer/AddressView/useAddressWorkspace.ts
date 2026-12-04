@@ -26,10 +26,14 @@ import {
   savePageSize,
   type AddressPageSize,
 } from "./pageSize";
+import { ADDRESS_POLL_MS, usePollTick } from "./usePollTick";
 import {
   LOADING,
   resolveTokensSection,
+  settleKeyed,
   settleSection,
+  stateFor,
+  type Keyed,
   type SectionState,
   type TokenSectionData,
   type TxPageData,
@@ -75,8 +79,8 @@ export function useAddressWorkspace(
   address: string,
   chainId: number,
 ): AddressWorkspace {
-  const [info, setInfo] = useState<SectionState<AddressInfo>>(LOADING);
-  const [txs, setTxs] = useState<SectionState<TxPageData>>(LOADING);
+  const [infoStore, setInfo] = useState<Keyed<AddressInfo>>({ key: "", state: LOADING });
+  const [txStore, setTxs] = useState<Keyed<TxPageData>>({ key: "", state: LOADING });
   const [tokens, setTokens] = useState<SectionState<TokenSectionData>>(LOADING);
 
   // Retry counters. Bumping one re-runs exactly one section's effect.
@@ -100,36 +104,46 @@ export function useAddressWorkspace(
   const page = sameScope ? request.page : 1;
   const pageSize = request.size;
 
+  // The balance and the first page of transactions change with every block, so
+  // they refresh while the tab is visible. A later page does not: new rows
+  // would shift it under the reader. Each refresh keeps the rows on screen.
+  const tick = usePollTick(ADDRESS_POLL_MS);
+  const infoKey = `${key}:${attempts.info}`;
+  const txKey = `${key}:${page}:${pageSize}:${attempts.transactions}`;
+  const txTick = page === 1 ? tick : 0;
+  const info = stateFor(infoStore, infoKey);
+  const txs = stateFor(txStore, txKey);
+
   // --- Overview (balance + is-this-a-contract) ---------------------------
   useEffect(() => {
     let cancelled = false;
-    setInfo(LOADING);
     void settleSection(
       fetchAddressInfo(address, chainId, { signal: addressSectionSignal() }),
     ).then((state) => {
-      if (!cancelled) setInfo(state);
+      if (!cancelled) setInfo((prev) => settleKeyed(prev, infoKey, state));
     });
     return () => {
       cancelled = true;
     };
-  }, [address, chainId, attempts.info]);
+  }, [address, chainId, infoKey, tick]);
 
   // --- Transactions (one page at a time) ---------------------------------
   useEffect(() => {
     let cancelled = false;
-    setTxs(LOADING);
     void settleSection(
       fetchAddressTransactions(address, page, pageSize, chainId, {
         signal: addressSectionSignal(),
       }),
     ).then((state) => {
       if (cancelled) return;
-      setTxs(state.status === "ready" ? { status: "ready", data: normalizeTxPage(state.data) } : state);
+      const next: SectionState<TxPageData> =
+        state.status === "ready" ? { status: "ready", data: normalizeTxPage(state.data) } : state;
+      setTxs((prev) => settleKeyed(prev, txKey, next));
     });
     return () => {
       cancelled = true;
     };
-  }, [address, chainId, page, pageSize, attempts.transactions]);
+  }, [address, chainId, page, pageSize, txKey, txTick]);
 
   // --- Token balances (indexed gateway, RPC list as the stand-in) ---------
   useEffect(() => {

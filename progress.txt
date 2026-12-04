@@ -1,3 +1,9 @@
+## 2026-12-04 Address page refreshes itself
+
+- The relation filter is icons with counts. Zero kinds show a dim icon and no count. The tooltip names each kind.
+- The address page read the overview and the transactions ONCE. No section polled, so new rows showed only after a reload. The server was never stale: /api/address/:a/txs stays 2-4 blocks behind the head (checked 2026-12-04). It is not a chifra problem.
+- Now the overview and page 1 refresh every 15 s while the tab is visible (usePollTick). State is keyed by request (Keyed/stateFor/settleKeyed), so a refresh keeps the rows on screen and a failed refresh keeps the old rows. Later pages do not poll: new rows would shift them. Token balances still load once.
+
 ## 2026-11-24 Both builds use the HashRouter (on main)
 
 - The owner chose the hash form for explore.valve.city too, so the canonical and IPFS builds show the same links.
