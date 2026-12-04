@@ -22,23 +22,33 @@ export function RelationFilter({
 }) {
   return (
     <div
-      className="flex items-center gap-inline flex-wrap px-2 py-2 sm:px-4 bs-b-muted"
+      className="flex items-center gap-tight flex-wrap px-2 py-2 sm:px-4 bs-b-muted"
       role="group"
       aria-label="Filter by how this address takes part"
     >
-      <span className="text-xs theme-text-secondary">How this address takes part:</span>
+      <Tooltip label="Filter by how this address takes part">
+        <Icon icon="heroicons:funnel" className="w-3.5 h-3.5 theme-text-muted" aria-hidden />
+      </Tooltip>
       {RELATIONS.map((r) => {
         const count = counts[r.kind];
         const disabled = count === 0;
         const on = !disabled && !hidden.has(r.kind);
         return (
-          <Tooltip key={r.kind} label={<span className="block max-w-72">{r.description}</span>}>
+          <Tooltip
+            key={r.kind}
+            label={
+              <span className="block max-w-72">
+                <span className="font-semibold">{r.label}.</span> {r.description}
+              </span>
+            }
+          >
             <button
               type="button"
               disabled={disabled}
               aria-pressed={on}
+              aria-label={`${r.label}: ${count}`}
               onClick={() => onToggle(r.kind)}
-              className={`inline-flex items-center gap-tight text-xs px-2 py-1 bs-muted ${
+              className={`inline-flex items-center gap-tight text-xs px-1.5 py-1 bs-muted ${
                 disabled
                   ? "opacity-30 cursor-not-allowed theme-text-muted"
                   : on
@@ -47,15 +57,14 @@ export function RelationFilter({
               }`}
             >
               <Icon icon={r.icon} className="w-3.5 h-3.5" />
-              <span>{r.label}</span>
-              <span className="num">{count}</span>
+              {!disabled && <span className="num">{count}</span>}
             </button>
           </Tooltip>
         );
       })}
       {shown !== total && (
-        <span className="text-xs theme-text-muted">
-          Showing {shown} of {total} on this page
+        <span className="text-xs theme-text-muted num" aria-label={`Showing ${shown} of ${total} on this page`}>
+          {shown}/{total}
         </span>
       )}
     </div>

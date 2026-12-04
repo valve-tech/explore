@@ -150,6 +150,6 @@ describe("TransactionsTab relation filter", () => {
     expect(within(bar).getByRole("button", { name: /event log/i })).toBeDisabled();
     fireEvent.click(within(bar).getByRole("button", { name: /trace only/i }));
     expect(screen.getAllByTestId("relation-icons")).toHaveLength(1);
-    expect(screen.getByText("Showing 1 of 2 on this page")).toBeInTheDocument();
+    expect(screen.getByLabelText("Showing 1 of 2 on this page")).toBeInTheDocument();
   });
 });
