@@ -26,7 +26,7 @@ import {
   savePageSize,
   type AddressPageSize,
 } from "./pageSize";
-import { ADDRESS_POLL_MS, usePollTick } from "./usePollTick";
+import { ADDRESS_POLL_MS, TOKEN_POLL_MS, usePollTick } from "./usePollTick";
 import {
   LOADING,
   resolveTokensSection,
@@ -81,7 +81,7 @@ export function useAddressWorkspace(
 ): AddressWorkspace {
   const [infoStore, setInfo] = useState<Keyed<AddressInfo>>({ key: "", state: LOADING });
   const [txStore, setTxs] = useState<Keyed<TxPageData>>({ key: "", state: LOADING });
-  const [tokens, setTokens] = useState<SectionState<TokenSectionData>>(LOADING);
+  const [tokenStore, setTokens] = useState<Keyed<TokenSectionData>>({ key: "", state: LOADING });
 
   // Retry counters. Bumping one re-runs exactly one section's effect.
   const [attempts, setAttempts] = useState({ info: 0, transactions: 0, tokens: 0 });
@@ -113,6 +113,10 @@ export function useAddressWorkspace(
   const txTick = page === 1 ? tick : 0;
   const info = stateFor(infoStore, infoKey);
   const txs = stateFor(txStore, txKey);
+  // Token balances refresh less often: a cold server cache costs ~18 s here.
+  const tokenTick = usePollTick(TOKEN_POLL_MS);
+  const tokenKey = `${key}:${attempts.tokens}`;
+  const tokens = stateFor(tokenStore, tokenKey);
 
   // --- Overview (balance + is-this-a-contract) ---------------------------
   useEffect(() => {
@@ -148,7 +152,6 @@ export function useAddressWorkspace(
   // --- Token balances (indexed gateway, RPC list as the stand-in) ---------
   useEffect(() => {
     let cancelled = false;
-    setTokens(LOADING);
     // Two reads, two deadlines, ONE section. `allSettled` — never `all` — so a
     // failed gateway read still lets the RPC list through.
     const tokenRead = fetchAddressTokens(address, chainId, {
@@ -158,12 +161,14 @@ export function useAddressWorkspace(
       signal: addressSectionSignal(),
     });
     void Promise.allSettled([tokenRead, holdingsRead]).then(([tokenResult, holdingsResult]) => {
-      if (!cancelled) setTokens(resolveTokensSection(tokenResult!, holdingsResult!));
+      if (cancelled) return;
+      const next = resolveTokensSection(tokenResult!, holdingsResult!);
+      setTokens((prev) => settleKeyed(prev, tokenKey, next));
     });
     return () => {
       cancelled = true;
     };
-  }, [address, chainId, attempts.tokens]);
+  }, [address, chainId, tokenKey, tokenTick]);
 
   const loadPage = useCallback(
     (next: number) =>

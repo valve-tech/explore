@@ -2,7 +2,9 @@
 
 - The relation filter is icons with counts. Zero kinds show a dim icon and no count. The tooltip names each kind.
 - The address page read the overview and the transactions ONCE. No section polled, so new rows showed only after a reload. The server was never stale: /api/address/:a/txs stays 2-4 blocks behind the head (checked 2026-12-04). It is not a chifra problem.
-- Now the overview and page 1 refresh every 15 s while the tab is visible (usePollTick). State is keyed by request (Keyed/stateFor/settleKeyed), so a refresh keeps the rows on screen and a failed refresh keeps the old rows. Later pages do not poll: new rows would shift them. Token balances still load once.
+- Now the overview and page 1 refresh every 15 s while the tab is visible (usePollTick). State is keyed by request (Keyed/stateFor/settleKeyed), so a refresh keeps the rows on screen and a failed refresh keeps the old rows. Later pages do not poll: new rows would shift them.
+- 2026-12-16: token balances refresh every 60 s (TOKEN_POLL_MS). Slower on purpose: a cold /tokens read took 18 s on a busy address; a warm one 0.3 s.
+- Test trap: a Playwright proxy must match pathname "/api" as well as "/api/…". The overview calls /api?module=…, and missing it shows a false "Could not load the address overview".
 
 ## 2026-11-24 Both builds use the HashRouter (on main)
 
