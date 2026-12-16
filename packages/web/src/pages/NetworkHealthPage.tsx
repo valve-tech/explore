@@ -48,7 +48,7 @@ function NetworkHealthView() {
   const showSkeleton = (isPending || stale) && !isError;
 
   return (
-    <div className="space-y-section p-4">
+    <div className="space-y-section">
       <header className="space-y-stack">
         <div className="flex flex-wrap items-center justify-between gap-row">
           <div className="flex items-baseline gap-row">
