@@ -10,6 +10,13 @@ Measured layout shift (CLS) with a PerformanceObserver script on production, the
 - Flaky: dropdownPopover "closes when the trigger scrolls out of the viewport" failed once under full-suite load, passes alone (rAF timing).
 - Test trap: a skeleton that already shows the block number makes findByText resolve on the skeleton, which then unmounts. Wait for the loading text to go first.
 
+## 2026-12-16 Layout and spacing sweep
+
+- Root cause of most "cards touch the next block" faults: the 1px margin on .card and the .bs family in index.css was unlayered, so it beat every Tailwind margin utility. mb-4 and a parent's space-y-* were dead on those elements. The margins now sit in @layer components. The box-shadows stay unlayered on purpose: layering them would let a shadow-* utility erase an outline.
+- The address tx table: a full method signature widened the table and pushed Value, Gas, and Status out of view at 1440. The cell now clips on one line (w-0 min-w-full) from sm up. DataTable cells went from px-3 to px-2 so the table fits at 1440 with the sidebar open. It still scrolls sideways inside its own box at 1024.
+- functionName from the API is already a full signature. TxTable appended "()" to it; methodLabel now adds them only to a bare name.
+- Not fixed: the phone tx card wraps the last character of From; the network health block table scrolls sideways at 375 and its Age cell wraps; Verify and Contract Diff stay in a centred column.
+
 ## 2026-12-04 Address page refreshes itself
 
 - The relation filter is icons with counts. Zero kinds show a dim icon and no count. The tooltip names each kind.
