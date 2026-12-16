@@ -45,7 +45,7 @@ export default function TestnetToggle() {
         />
       </button>
       <span className="theme-text-secondary theme-mono text-xs">Testnets</span>
-      <span className="theme-text-muted theme-mono text-[10px] rounded px-1.5 shadow-[0_0_0_1px_var(--color-border-default)]">
+      <span className="theme-text-muted theme-mono text-[10px] whitespace-nowrap px-1.5 shadow-[0_0_0_1px_var(--color-border-default)]">
         {visible} of {CHAINS.length} chains
       </span>
     </span>

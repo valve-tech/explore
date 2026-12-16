@@ -24,7 +24,7 @@ export default function TimeDisplayPicker() {
           role="radio"
           aria-checked={mode === o.mode}
           onClick={() => setMode(o.mode)}
-          className={`px-2 py-0.5 theme-mono text-xs shadow-[0_0_0_1px_var(--color-border-default)] ${
+          className={`px-2 py-0.5 theme-mono text-xs whitespace-nowrap shadow-[0_0_0_1px_var(--color-border-default)] ${
             mode === o.mode ? "bg-(--color-accent-muted) theme-text" : "theme-text-secondary"
           }`}
         >
