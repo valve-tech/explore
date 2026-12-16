@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 type Side = "top" | "bottom";
@@ -14,19 +14,51 @@ type Side = "top" | "bottom";
  * never clips inside `overflow` containers (tables, scroll areas, cards). The
  * wrapper is `inline-flex`; pass `className` (e.g. "grow") to fit flex layouts.
  *
- * Pass `wrap` for a label longer than a few words. The bubble then wraps
- * inside a capped width. Every bubble moves sideways to stay in the viewport.
+ * The bubble is as wide as its label, up to 20rem, and wraps past that. It
+ * moves sideways to stay in the viewport, and flips to the other side of the
+ * trigger when the requested side has no room.
  */
 
 /** Keep this many pixels between the bubble and the viewport edge. */
 const EDGE = 4;
 
-/** Shift a mounted bubble sideways until the viewport shows all of it. */
-function keepInViewport(el: HTMLSpanElement | null) {
+/** Space between the trigger and the bubble. */
+const GAP = 7;
+
+/**
+ * Where the bubble goes: centred on the trigger, above or below it.
+ * The bubble's own transform does the centring, so its width never depends
+ * on how far the trigger sits from the right edge.
+ */
+function bubbleStyle(rect: DOMRect, side: Side): CSSProperties {
+  return {
+    left: rect.left + rect.width / 2,
+    top: side === "top" ? rect.top - GAP : rect.bottom + GAP,
+    transform: side === "top" ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+  };
+}
+
+/**
+ * Keep a mounted bubble on screen: shift it sideways past either edge, and
+ * move it to the other side of the trigger when the requested side has no room.
+ */
+/** Write a bubbleStyle onto the element. The DOM, unlike React, ignores a bare number. */
+function place(el: HTMLSpanElement, rect: DOMRect, side: Side) {
+  const s = bubbleStyle(rect, side);
+  el.style.left = `${s.left}px`;
+  el.style.top = `${s.top}px`;
+  el.style.transform = String(s.transform);
+}
+
+function keepInViewport(el: HTMLSpanElement | null, rect: DOMRect, side: Side) {
   if (!el) return;
-  // React can call this twice. Clear the last shift before measuring.
+  // React can call this more than once. Reset before measuring.
+  place(el, rect, side);
   el.style.marginLeft = "";
-  const box = el.getBoundingClientRect();
+  let box = el.getBoundingClientRect();
+  if (box.top < EDGE && side === "top") place(el, rect, "bottom");
+  if (box.bottom > window.innerHeight - EDGE && side === "bottom") place(el, rect, "top");
+  box = el.getBoundingClientRect();
   const over = box.right - (window.innerWidth - EDGE);
   const shift = box.left < EDGE ? EDGE - box.left : over > 0 ? -over : 0;
   if (shift !== 0) el.style.marginLeft = `${shift}px`;
@@ -38,13 +70,11 @@ export function Tooltip({
   side = "top",
   children,
   className = "",
-  wrap = false,
 }: {
   label: ReactNode;
   side?: Side;
   children: ReactNode;
   className?: string;
-  wrap?: boolean;
 }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
@@ -76,17 +106,12 @@ export function Tooltip({
           <span
             id={id}
             role="tooltip"
-            ref={keepInViewport}
-            className={`fixed z-50 text-[11px] px-2.5 py-1.5 pointer-events-none ${
-              wrap
-                ? "w-max max-w-[min(20rem,calc(100vw-0.5rem))] whitespace-normal [overflow-wrap:anywhere]"
-                : "whitespace-nowrap"
-            }`}
+            ref={(el) => keepInViewport(el, rect, side)}
+            // w-max sizes the bubble to its label. Without it a fixed box near
+            // the right edge shrinks to the space left, and the text spills out.
+            className="fixed z-50 w-max max-w-[min(20rem,calc(100vw-0.5rem))] whitespace-normal [overflow-wrap:anywhere] text-[11px] leading-snug px-2.5 py-1.5 pointer-events-none"
             style={{
-              left: rect.left + rect.width / 2,
-              top: side === "top" ? rect.top - 7 : rect.bottom + 7,
-              transform:
-                side === "top" ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+              ...bubbleStyle(rect, side),
               backgroundColor: "var(--color-bg-tertiary)",
               color: "var(--color-text-primary)",
               boxShadow:

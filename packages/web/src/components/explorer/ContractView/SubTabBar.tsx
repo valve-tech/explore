@@ -1,4 +1,5 @@
 import type { SubTab } from "./types";
+import { TabBar } from "../../primitives/TabBar";
 
 const BASE_TABS: SubTab[] = ["read", "write", "abi", "source"];
 
@@ -28,25 +29,6 @@ export function SubTabBar({
   };
 
   return (
-    <div className="flex gap-0 bs-b">
-      {tabs.map((tab) => (
-        <button
-          key={tab}
-          onClick={() => onSelect(tab)}
-          className={`px-4 py-2.5 text-sm font-medium transition-colors capitalize ${
-            active === tab ? "theme-text" : "theme-text-secondary"
-          }`}
-          style={{
-            boxShadow:
-              active === tab
-                ? "0 2px 0 0 var(--color-accent)"
-                : "0 2px 0 0 transparent",
-            backgroundColor: "transparent",
-          }}
-        >
-          {label(tab)}
-        </button>
-      ))}
-    </div>
+    <TabBar active={active} onSelect={onSelect} tabs={tabs.map((tab) => ({ key: tab, label: label(tab) }))} />
   );
 }

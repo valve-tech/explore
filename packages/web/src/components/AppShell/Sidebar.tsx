@@ -75,7 +75,7 @@ export function Sidebar({
                 >
                   <span>{group.label}</span>
                   {/* The portal Tooltip: the nav's scroll area cannot clip it. */}
-                  <Tooltip label={group.hint} side="bottom" wrap className="items-center normal-case tracking-normal font-normal">
+                  <Tooltip label={group.hint} side="bottom" className="items-center normal-case tracking-normal font-normal">
                     <button
                       type="button"
                       aria-label={`${group.label}: ${group.hint}`}

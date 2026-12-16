@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { TabBar } from "../primitives/TabBar";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import {
@@ -957,23 +958,16 @@ export default function StepDebugger({
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-0">
-          <div className="flex items-center bs-b">
-            {(["debugger", "trace"] as const).map((view) => (
-              <button
-                key={view}
-                onClick={() => setContentView(view)}
-                className={`px-4 py-2 text-xs font-medium transition-colors ${contentView === view ? "theme-text" : "theme-text-muted"}`}
-                style={{
-                  boxShadow:
-                    contentView === view
-                      ? "0 2px 0 0 var(--color-accent)"
-                      : "0 2px 0 0 transparent",
-                  backgroundColor: "transparent",
-                }}
-              >
-                {view === "debugger" ? "Source + Opcodes" : "Decoded Trace"}
-              </button>
-            ))}
+          <div className="flex items-center shadow-[inset_0_-1px_0_0_var(--color-border-default)]">
+            <TabBar
+              size="sm"
+              active={contentView}
+              onSelect={setContentView}
+              tabs={[
+                { key: "debugger", label: "Source + Opcodes" },
+                { key: "trace", label: "Decoded Trace" },
+              ]}
+            />
             {/* Back / forward through the linear nav history (Cmd+[/]), plus
                 a list-style Recent dropdown that shows every labeled jump in
                 time order — same shape as the explorer's recents rail, scoped

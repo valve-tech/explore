@@ -1,3 +1,5 @@
+import { TabBar } from "../../primitives/TabBar";
+
 export type DebugTab = "debugger" | "calltree" | "gas" | "opcodes";
 
 interface TabDef {
@@ -29,37 +31,15 @@ export function Tabs({
   ];
 
   return (
-    <div
-      className="bs-b flex"
-      style={{}}
-    >
-      {tabs.map(({ key, label, count }) => (
-        <button
-          key={key}
-          onClick={() => setActiveTab(key)}
-          className="px-4 py-3 text-sm font-medium transition-colors"
-          style={{
-            boxShadow:
-              activeTab === key
-                ? "0 2px 0 0 var(--color-accent)"
-                : "0 2px 0 0 transparent",
-            color:
-              activeTab === key
-                ? "var(--color-text-primary)"
-                : "var(--color-text-secondary)",
-            backgroundColor: "transparent",
-          }}
-        >
-          {label}
-          {count > 0 && (key === "opcodes" || key === "debugger") && (
-            <span
-              className="ml-2 text-xs px-1.5 py-0.5 rounded theme-accent-bg theme-accent"
-            >
-              {count.toLocaleString()}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
+    <TabBar
+      active={activeTab}
+      onSelect={setActiveTab}
+      tabs={tabs.map(({ key, label, count }) => ({
+        key,
+        label,
+        // Only the step counts are real numbers; the others are has-data flags.
+        count: key === "opcodes" || key === "debugger" ? count : undefined,
+      }))}
+    />
   );
 }

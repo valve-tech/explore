@@ -13,7 +13,7 @@ const TAIL_CHARS = 14;
 export function EndpointUrl({ url }: { url: string }) {
   const cut = Math.max(0, url.length - TAIL_CHARS);
   return (
-    <Tooltip label={url} wrap side="bottom" className="min-w-0 max-w-full">
+    <Tooltip label={url} side="bottom" className="min-w-0 max-w-full">
       <code className="min-w-0 text-xs theme-mono theme-text break-all sm:flex sm:break-normal">
         <span className="sm:min-w-0 sm:truncate">{url.slice(0, cut)}</span>
         <span className="sm:shrink-0 sm:whitespace-nowrap">{url.slice(cut)}</span>

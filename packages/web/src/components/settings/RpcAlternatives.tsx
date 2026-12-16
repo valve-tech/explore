@@ -68,14 +68,13 @@ export function RpcAlternatives({
     <div className="flex flex-col gap-tight min-w-0">
       <div className="flex items-center justify-between gap-inline text-xs">
         <div className="flex flex-wrap items-baseline gap-x-inline min-w-0">
-          <Tooltip wrap label={`Public endpoints we last checked on ${RPC_LIST_CHECKED}. We make no claim about their logging or uptime. Press Test to check them.`}>
+          <Tooltip label={`Public endpoints we last checked on ${RPC_LIST_CHECKED}. We make no claim about their logging or uptime. Press Test to check them.`}>
             <span className="theme-text-muted uppercase tracking-wide">
               Other endpoints
             </span>
           </Tooltip>
           {tested && (
             <Tooltip
-              wrap
               label="The rest answer for recent blocks only, or not at all. This app reads history, so they fail here."
             >
               <span className="theme-text-secondary">
@@ -104,7 +103,6 @@ export function RpcAlternatives({
           return (
             <Tooltip
               key={choice.url}
-              wrap
               className="max-w-full"
               label={
                 choice.url +
