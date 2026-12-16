@@ -46,15 +46,7 @@ export function InputCard({
 
   return (
     <div className="card" style={{ marginBottom: "20px" }}>
-      <div
-        className="card-divider"
-        style={{
-          padding: "12px 16px",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-        }}
-      >
+      <div className="card-divider flex flex-wrap items-baseline gap-x-row gap-y-tight p-2 sm:px-4 sm:py-3">
         <span
           className="theme-text"
           style={{
@@ -70,12 +62,7 @@ export function InputCard({
       </div>
 
       <div
-        className="grid grid-cols-1 sm:grid-cols-2"
-        style={{
-          padding: "20px 16px",
-          gap: "16px",
-          alignItems: "end",
-        }}
+        className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4 p-2 sm:p-4"
       >
         <AddressField
           label="Contract A"
@@ -91,14 +78,7 @@ export function InputCard({
         />
       </div>
 
-      <div
-        style={{
-          padding: "0 16px 20px",
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-        }}
-      >
+      <div className="flex items-center gap-row px-2 pb-2 sm:px-4 sm:pb-4">
         <button
           onClick={onCompare}
           disabled={!canCompare || loading}

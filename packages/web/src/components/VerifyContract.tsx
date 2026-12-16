@@ -199,7 +199,7 @@ function Field({
 }): React.ReactNode {
   return (
     <label className="block">
-      <div className="flex items-baseline justify-between mb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-1">
         <span className="text-xs font-medium theme-text-secondary uppercase tracking-wider">
           {label}
         </span>

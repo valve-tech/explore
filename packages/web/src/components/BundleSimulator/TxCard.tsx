@@ -62,7 +62,7 @@ export function TxCard({ tx, index, onChange, onRemove, canRemove }: Props) {
             value={tx.from}
             onChange={(e) => onChange(tx.id, "from", e.target.value)}
             placeholder="0x..."
-            className="w-full px-2 py-1.5 rounded text-sm"
+            className={`w-full px-2 py-1.5 rounded text-sm ${inputClass}`}
             style={{
               ...inputStyle,
               boxShadow: !fromValid

@@ -60,8 +60,8 @@ export default function TestNetDashboard() {
   return (
     <div>
       {/* Header */}
-      <div className="card p-2 sm:p-4 flex items-center justify-between mb-6">
-        <div>
+      <div className="card p-2 sm:p-4 flex items-center justify-between gap-row mb-4">
+        <div className="min-w-0">
           <h2
             className="text-lg font-semibold theme-text"
           >
@@ -75,7 +75,7 @@ export default function TestNetDashboard() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="px-4 py-2 rounded-md text-sm font-medium text-white theme-accent-solid"
+          className="px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0 text-white theme-accent-solid"
         >
           + Create TestNet
         </button>

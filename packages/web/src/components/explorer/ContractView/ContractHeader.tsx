@@ -17,7 +17,7 @@ export function ContractHeader({
       className="rounded-lg bs p-2 sm:p-4 theme-card-bg"
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-row justify-between">
-        <div className="flex items-center gap-row min-w-0">
+        <div className="flex items-start gap-row min-w-0">
           <TokenImage address={address} symbol={info.contractName ?? undefined} size={36} />
           <div className="min-w-0">
           <div className="flex items-center gap-inline mb-1">

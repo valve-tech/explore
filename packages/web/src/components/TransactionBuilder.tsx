@@ -112,7 +112,7 @@ export default function TransactionBuilder() {
           Transaction Builder
         </h2>
 
-        <div className="flex gap-row mb-3">
+        <div className="flex flex-col sm:flex-row gap-row mb-3">
           <div className="flex-1">
             <label className="text-xs block mb-1 theme-text-secondary">
               Contract Address

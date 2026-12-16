@@ -192,9 +192,11 @@ function HeroTile({
             e.preventDefault();
             onSubmit();
           }}
-          className="flex items-stretch gap-inline"
+          className="flex flex-wrap items-stretch gap-inline"
         >
           <ChainSelector value={chain} onChange={onChainChange} variant="full" />
+          {/* The box and Go wrap as one unit, below the chain picker on a phone. */}
+          <div className="flex flex-1 basis-64 min-w-0 items-stretch gap-inline">
           <div
             // `min-w-0` is load-bearing: a flex item defaults to
             // `min-width: auto`, and the input inside carries a browser
@@ -223,6 +225,7 @@ function HeroTile({
           >
             {busy ? "…" : "Go"}
           </button>
+          </div>
         </form>
         {hint && (
           <p className="text-xs theme-warning">

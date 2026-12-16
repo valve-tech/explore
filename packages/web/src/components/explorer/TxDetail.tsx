@@ -105,7 +105,7 @@ export default function TxDetail({ hash, onNavigate }: TxDetailProps) {
 
   return (
     <div className="space-y-stack">
-      <div className="card p-3 flex items-center gap-inline flex-wrap">
+      <div className="card p-2 sm:p-4 flex items-center gap-inline flex-wrap">
         <EntityActionBar
           kind="tx"
           value={hash}
