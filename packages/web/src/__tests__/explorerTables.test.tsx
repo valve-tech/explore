@@ -58,7 +58,7 @@ describe("TxTable", () => {
     expect(screen.getByTitle(TO)).toBeInTheDocument(); // to, full value searchable
     expect(screen.getByText("OUT")).toBeInTheDocument(); // owner is the sender
     expect(screen.getByText("EIP-1559")).toBeInTheDocument(); // tx-type label
-    expect(screen.getByText("transfer(address,uint256)()")).toBeInTheDocument(); // method name
+    expect(screen.getByText("transfer(address,uint256)")).toBeInTheDocument(); // method name
   });
 
   it("labels a contract-creation row (no `to`)", () => {

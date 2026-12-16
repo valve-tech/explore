@@ -52,7 +52,7 @@ export function DataTable<T>({
               {columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`${c.align === "right" ? "text-right" : "text-left"} px-3 py-2.5 text-xs font-medium theme-text-secondary`}
+                  className={`${c.align === "right" ? "text-right" : "text-left"} px-2 py-2.5 text-xs font-medium theme-text-secondary`}
                 >
                   {c.header}
                 </th>
@@ -68,7 +68,7 @@ export function DataTable<T>({
                 {columns.map((c) => (
                   <td
                     key={c.key}
-                    className={`px-3 py-2${c.align === "right" ? " text-right" : ""}`}
+                    className={`px-2 py-2${c.align === "right" ? " text-right" : ""}`}
                   >
                     {c.cell(row)}
                   </td>

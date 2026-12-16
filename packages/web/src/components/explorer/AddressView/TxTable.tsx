@@ -79,11 +79,7 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
       header: "Method",
       cell: (tx) =>
         tx.functionName ? (
-          <MethodName
-            label={`${tx.functionName}()`}
-            selector={tx.methodId}
-            candidates={tx.functionCandidates}
-          />
+          <MethodCell tx={tx} />
         ) : (
           <span className="text-[10px] px-1.5 py-0.5 rounded theme-success-bg theme-success">
             Transfer
@@ -145,6 +141,39 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
       emptyLabel="No transactions"
     />
   );
+}
+
+/**
+ * On a phone the signature wraps whole. From `sm:` up it stays on one line
+ * and clips: `w-0 min-w-full` lets it fill the column without widening it. A
+ * long signature used to push Value, Gas and Status out of view.
+ */
+function MethodCell({ tx }: { tx: AddressTransaction }) {
+  const label = methodLabel(tx.functionName);
+  const name = (
+    <span className="min-w-0 break-all sm:break-normal sm:truncate">
+      <MethodName label={label} selector={tx.methodId} candidates={tx.functionCandidates} />
+    </span>
+  );
+  const fit = "sm:w-0 sm:min-w-full";
+  // A guessed name opens its own tooltip, so it does not get a second one.
+  const isGuess = (tx.functionCandidates ?? 0) > 1;
+  return (
+    <span className="block font-mono text-xs theme-text sm:min-w-[8rem]">
+      {isGuess ? (
+        <span className={`inline-flex ${fit}`}>{name}</span>
+      ) : (
+        <Tooltip label={label} className={fit}>
+          {name}
+        </Tooltip>
+      )}
+    </span>
+  );
+}
+
+/** A bare name gets call parentheses; a full signature already has its own. */
+export function methodLabel(functionName: string): string {
+  return functionName.includes("(") ? functionName : `${functionName}()`;
 }
 
 /** The old "To" `<td>`: contract-creation label, or the IN/OUT badge + address. */
