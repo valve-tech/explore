@@ -13,6 +13,7 @@ import { MiddleTruncate } from "../../primitives/MiddleTruncate";
 import { ResolvedAmount } from "../../primitives/ResolvedAmount";
 import { DataTable, type Column } from "../../primitives/DataTable";
 import { RelationIcons } from "./RelationIcons";
+import { Icon } from "@iconify/react";
 
 interface Props {
   txs: AddressTransaction[];
@@ -114,17 +115,16 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
     {
       key: "status",
       header: "Status",
-      cell: (tx) => (
-        <Tooltip label={tx.isError === "0" ? "Success" : "Error"}>
-          <span
-            className="inline-block w-2 h-2 rounded-full"
-            style={{
-              backgroundColor:
-                tx.isError === "0" ? "var(--color-success)" : "var(--color-danger)",
-            }}
-          />
-        </Tooltip>
-      ),
+      // Only a failure gets a mark. A column of green dots says nothing, and a
+      // red one is easier to spot alone.
+      cell: (tx) =>
+        tx.isError === "0" ? null : (
+          <Tooltip label="Failed: the transaction reverted">
+            <span className="inline-flex theme-danger" aria-label="Failed">
+              <Icon icon="heroicons:x-circle" className="w-4 h-4" aria-hidden />
+            </span>
+          </Tooltip>
+        ),
     },
     {
       key: "actions",

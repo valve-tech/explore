@@ -67,6 +67,18 @@ describe("TxTable", () => {
     );
     expect(screen.getByText("Contract Creation")).toBeInTheDocument();
   });
+
+  it("marks only a failed transaction in the status column", () => {
+    renderWithProviders(
+      <TxTable
+        txs={[tx, { ...tx, hash: `${HASH.slice(0, -1)}f`, isError: "1" }]}
+        ownerAddress={FROM}
+        onNavigate={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByLabelText("Failed")).toHaveLength(1);
+    expect(screen.queryByLabelText("Success")).not.toBeInTheDocument();
+  });
 });
 
 describe("TokensTab", () => {
