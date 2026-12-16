@@ -230,16 +230,25 @@ textarea::placeholder {
  *
  * Tailwind margin utilities (m-0, mt-4, etc.) override these as expected.
  */
-.bs         { box-shadow: 0 0 0 1px var(--color-border-default); margin: 1px; }
-.bs-muted   { box-shadow: 0 0 0 1px var(--color-border-muted);   margin: 1px; }
-.bs-b       { box-shadow: 0 1px 0 0 var(--color-border-default); margin-bottom: 1px; }
-.bs-b-muted { box-shadow: 0 1px 0 0 var(--color-border-muted);   margin-bottom: 1px; }
-.bs-t       { box-shadow: 0 -1px 0 0 var(--color-border-default); margin-top: 1px; }
-.bs-t-muted { box-shadow: 0 -1px 0 0 var(--color-border-muted);   margin-top: 1px; }
-.bs-l       { box-shadow: -1px 0 0 0 var(--color-border-default); margin-left: 1px; }
-.bs-l-muted { box-shadow: -1px 0 0 0 var(--color-border-muted);   margin-left: 1px; }
-.bs-r       { box-shadow: 1px 0 0 0 var(--color-border-default); margin-right: 1px; }
-.bs-r-muted { box-shadow: 1px 0 0 0 var(--color-border-muted);   margin-right: 1px; }
+.bs         { box-shadow: 0 0 0 1px var(--color-border-default); }
+.bs-muted   { box-shadow: 0 0 0 1px var(--color-border-muted); }
+.bs-b       { box-shadow: 0 1px 0 0 var(--color-border-default); }
+.bs-b-muted { box-shadow: 0 1px 0 0 var(--color-border-muted); }
+.bs-t       { box-shadow: 0 -1px 0 0 var(--color-border-default); }
+.bs-t-muted { box-shadow: 0 -1px 0 0 var(--color-border-muted); }
+.bs-l       { box-shadow: -1px 0 0 0 var(--color-border-default); }
+.bs-l-muted { box-shadow: -1px 0 0 0 var(--color-border-muted); }
+.bs-r       { box-shadow: 1px 0 0 0 var(--color-border-default); }
+.bs-r-muted { box-shadow: 1px 0 0 0 var(--color-border-muted); }
+
+/* In the components layer, or the unlayered 1px would beat every margin utility. */
+@layer components {
+  .bs, .bs-muted     { margin: 1px; }
+  .bs-b, .bs-b-muted { margin-bottom: 1px; }
+  .bs-t, .bs-t-muted { margin-top: 1px; }
+  .bs-l, .bs-l-muted { margin-left: 1px; }
+  .bs-r, .bs-r-muted { margin-right: 1px; }
+}
 
 /* Active-state left rail used on nav items (outset — sits in the 1px gap) */
 .bs-l-accent { box-shadow: -2px 0 0 0 var(--color-accent); }
@@ -307,7 +316,15 @@ textarea::placeholder {
 .card {
   background-color: var(--color-bg-card);
   box-shadow: 0 0 0 1px var(--color-border-default);
-  margin: 1px;
+}
+
+/*
+ * The margin sits in the components layer so that a spacing utility on the
+ * same element (`mb-4`, a parent's `space-y-*`) wins. Unlayered, this 1px beat
+ * every utility and cards sat flush against whatever followed them.
+ */
+@layer components {
+  .card { margin: 1px; }
 }
 
 .card-divider {
