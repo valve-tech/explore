@@ -34,38 +34,35 @@ export function LoadStatusBar({ sections }: { sections: SectionSummary[] }) {
   const ready = readyCount(sections);
 
   return (
-    // Named, because the section loading cards are status regions too and a
-    // caller — or a test — needs to mean this one.
+    // One line at the end of the tab row. It used to be a card above the tabs,
+    // and the page jumped 80px when it went away. Named, because the section
+    // loading cards are status regions too.
     <div
-      className="card p-2 sm:p-4"
+      className="flex items-center gap-inline px-3 text-xs whitespace-nowrap"
       role="status"
       aria-live="polite"
       aria-label="Address load progress"
     >
-      <div className="flex items-center gap-row">
-        {outstanding.length > 0 && <div className="spinner shrink-0" />}
-        <p className="text-sm theme-text">
-          <span className="font-mono tabular-nums">
-            {ready}/{sections.length}
-          </span>{" "}
-          sections ready
-          {outstanding.length > 0 && (
-            <span className="theme-text-secondary">
-              {" "}
-              — still loading {outstanding.join(", ")}
-            </span>
-          )}
-        </p>
-      </div>
-      <ul className="mt-2 flex flex-wrap gap-inline">
+      {outstanding.length > 0 && <div className="spinner shrink-0" />}
+      <span className="theme-text-secondary">
+        <span className="num">
+          {ready}/{sections.length}
+        </span>
+        <span className="hidden sm:inline"> sections ready</span>
+        {outstanding.length > 0 && (
+          <span className="hidden lg:inline theme-text-muted">
+            {" "}
+            — still loading {outstanding.join(", ")}
+          </span>
+        )}
+      </span>
+      <ul className="hidden sm:flex items-center gap-tight">
         {sections.map((section) => (
-          <li key={section.label} className="flex items-center gap-tight text-xs">
+          <li key={section.label}>
             <span
-              className={`w-2 h-2 shrink-0 ${DOT_CLASS[section.state.status]}`}
-              aria-hidden
+              className={`block w-2 h-2 ${DOT_CLASS[section.state.status]}`}
+              aria-label={`${section.label} ${STATUS_WORD[section.state.status]}`}
             />
-            <span className="theme-text-secondary">{section.label}</span>
-            <span className="theme-text-muted">{STATUS_WORD[section.state.status]}</span>
           </li>
         ))}
       </ul>

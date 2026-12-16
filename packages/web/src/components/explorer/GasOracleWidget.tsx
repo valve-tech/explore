@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Skeleton } from "../primitives/Skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { fetchGasOracle, type TierName, type Trend } from "../../api/gas";
@@ -172,10 +173,15 @@ export function GasOracleWidget() {
         </span>
       </div>
 
+      {/* Placeholders at the loaded pieces' widths (measured: 210, 295 and
+          69px), so the row wraps the same way before and after the data. */}
       {status === "pending" && (
-        <span className="theme-text-muted">
-          Loading gas tiers…
-        </span>
+        <>
+          <span className="sr-only" role="status">Loading gas tiers…</span>
+          <Skeleton className="h-4 w-[210px] shrink-0" />
+          <Skeleton className="h-5 w-[295px] max-w-full shrink-0" />
+          <Skeleton className="h-4 w-[69px] shrink-0 ml-auto" />
+        </>
       )}
 
       {status === "error" && (

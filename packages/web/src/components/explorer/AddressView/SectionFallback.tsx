@@ -9,29 +9,46 @@
 import { Icon } from "@iconify/react";
 import { ADDRESS_SECTION_TIMEOUT_SECONDS } from "./deadline";
 import type { SectionState } from "./sectionState";
+import { Skeleton } from "../../primitives/Skeleton";
 
 export function SectionFallback({
   label,
   state,
   onRetry,
+  placeholderRows = 0,
 }: {
   /** The section's name, lower case, as it reads mid-sentence. */
   label: string;
   state: SectionState<unknown>;
   onRetry: () => void;
+  /**
+   * Rows of placeholder under the loading line, at the loaded rows' height
+   * (56px a row; a stacked card on a phone), so the table does not grow out
+   * of a one-line box when the data lands.
+   */
+  placeholderRows?: number;
 }) {
   if (state.status === "loading") {
     return (
-      <div className="card p-2 sm:p-4 flex items-center gap-row" role="status">
-        <div className="spinner shrink-0" />
-        <div className="min-w-0">
-          <p className="text-sm theme-text-secondary">Loading {label}…</p>
-          <p className="text-xs theme-text-muted">
-            This read waits up to{" "}
-            <span className="font-mono tabular-nums">{ADDRESS_SECTION_TIMEOUT_SECONDS}s</span>{" "}
-            before it gives up.
-          </p>
+      <div className="card">
+        <div className="p-2 sm:p-4 flex items-center gap-row" role="status">
+          <div className="spinner shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm theme-text-secondary">Loading {label}…</p>
+            <p className="text-xs theme-text-muted">
+              This read waits up to{" "}
+              <span className="font-mono tabular-nums">{ADDRESS_SECTION_TIMEOUT_SECONDS}s</span>{" "}
+              before it gives up.
+            </p>
+          </div>
         </div>
+        {placeholderRows > 0 && (
+          <div className="flex flex-col gap-px p-2 sm:p-4 pt-0 sm:pt-0" aria-hidden>
+            {Array.from({ length: placeholderRows }, (_, i) => (
+              <Skeleton key={i} className="h-60 sm:h-14" />
+            ))}
+          </div>
+        )}
       </div>
     );
   }

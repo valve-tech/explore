@@ -163,7 +163,8 @@ body {
   50%      { opacity: 0.65; }
 }
 .skeleton {
-  background-color: var(--color-bg-tertiary);
+  /* The border tone: the tertiary background vanished on a card. */
+  background-color: var(--color-border-default);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 

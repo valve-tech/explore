@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TabBar } from "../../primitives/TabBar";
 
 export type AddressSubTab =
@@ -21,6 +22,8 @@ interface Props {
   tokenCount: number;
   /** Contract-only tabs (Source/Storage/Diff/Re-verify) — empty for a plain EOA. */
   extraTabs?: ExtraSubTab[];
+  /** Shown at the right end of the strip, e.g. the load progress. */
+  trailing?: ReactNode;
 }
 
 export function SubTabBar({
@@ -29,6 +32,7 @@ export function SubTabBar({
   txCount,
   tokenCount,
   extraTabs = [],
+  trailing,
 }: Props) {
   // `aria-label` is load-bearing beyond accessibility: "Storage" is also an
   // AddressHeader quick-action button and a sidebar nav item, so a query for
@@ -37,6 +41,7 @@ export function SubTabBar({
   return (
     <TabBar
       ariaLabel="Address sections"
+      trailing={trailing}
       active={active}
       onSelect={onSelect}
       tabs={[

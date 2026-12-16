@@ -12,6 +12,7 @@ import { AddToWorkspaceButton } from "../workspace/AddToWorkspaceButton";
 import { MiddleTruncate } from "../primitives/MiddleTruncate";
 import { ResolvedAmount } from "../primitives/ResolvedAmount";
 import { DataTable, type Column } from "../primitives/DataTable";
+import { Skeleton } from "../primitives/Skeleton";
 
 type BlockTx = BlockDetails["transactions"][number];
 
@@ -36,6 +37,48 @@ function InfoRow({
         {label}
       </span>
       <div className="text-sm flex-1 min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** The labels the loaded card shows, in its order. */
+const INFO_LABELS = [
+  "Block Hash",
+  "Timestamp",
+  "Transactions",
+  "Miner / Validator",
+  "Gas Used / Limit",
+  "Base Fee",
+  "Size",
+  "Parent Hash",
+];
+
+/**
+ * The block card at its loaded size, with placeholder values. It used to be
+ * a 300px spinner box that the 400px card replaced, so the page jumped.
+ */
+function BlockSkeleton({ numberOrHash }: { numberOrHash: string }) {
+  const isNumber = /^\d+$/.test(numberOrHash);
+  return (
+    <div className="rounded-lg bs p-2 sm:p-4 theme-card-bg" aria-busy="true">
+      <span className="sr-only" role="status">Loading block…</span>
+      <div className="flex flex-wrap items-center gap-row mb-3 pb-3 bs-b-muted">
+        <h2 className="text-sm font-semibold theme-text">Block</h2>
+        {isNumber ? (
+          <span className="font-mono text-sm font-semibold theme-accent">
+            #{Number(numberOrHash).toLocaleString()}
+          </span>
+        ) : (
+          <Skeleton className="h-5 w-24" />
+        )}
+        <Skeleton className="ml-auto h-7 w-48" />
+      </div>
+      {INFO_LABELS.map((label) => (
+        <InfoRow key={label} label={label}>
+          {/* A hash wraps to three lines on a phone. */}
+          <Skeleton className={`w-full max-w-md ${label.endsWith("Hash") ? "h-14 sm:h-5" : "h-5"}`} />
+        </InfoRow>
+      ))}
     </div>
   );
 }
@@ -71,18 +114,7 @@ export default function BlockView({
     };
   }, [numberOrHash, chainId]);
 
-  if (loading) {
-    return (
-      <div
-        className="rounded-lg bs p-8 flex flex-col items-center justify-center min-h-[300px] theme-card-bg"
-      >
-        <div className="spinner mb-3" />
-        <span className="text-sm theme-text-secondary">
-          Loading block...
-        </span>
-      </div>
-    );
-  }
+  if (loading) return <BlockSkeleton numberOrHash={numberOrHash} />;
 
   if (error) {
     return (

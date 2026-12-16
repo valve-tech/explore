@@ -86,7 +86,9 @@ describe("<BlockView />", () => {
     mockFetch.mockResolvedValue(block());
     renderView();
     // "Block #12,345,678" once Number().toLocaleString() runs
-    expect(await screen.findByText(/12,345,678/)).toBeInTheDocument();
+    // The skeleton already shows the number; wait for the loaded card.
+    await waitFor(() => expect(screen.queryByText(/Loading block/i)).not.toBeInTheDocument());
+    expect(screen.getByText(/12,345,678/)).toBeInTheDocument();
   });
 
   it("formats the timestamp through the extracted formatTimestamp helper", async () => {

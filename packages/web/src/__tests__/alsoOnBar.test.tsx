@@ -65,10 +65,12 @@ describe("AlsoOnBar", () => {
     );
   });
 
-  it("renders nothing while the probe is in flight", () => {
+  it("holds its height with a hidden placeholder while the probe is in flight", () => {
     presenceMock.mockReturnValue(new Promise(() => {}));
     const { container } = renderBar(1);
-    expect(container).toBeEmptyDOMElement();
+    // Hidden from assistive tech, and nothing to click yet.
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden");
+    expect(container.querySelectorAll("a")).toHaveLength(0);
   });
 
   it("renders nothing when the address is on one chain only", async () => {

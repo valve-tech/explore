@@ -124,7 +124,6 @@ export default function AddressView({
 
       <AlsoOnBar address={address} activeChainId={chainId} />
 
-      <LoadStatusBar sections={sections} />
 
       <SubTabBar
         active={subTab}
@@ -132,6 +131,7 @@ export default function AddressView({
         txCount={txTotal}
         tokenCount={tokenCount}
         extraTabs={isContract ? CONTRACT_ONLY_SUB_TABS : []}
+        trailing={<LoadStatusBar sections={sections} />}
       />
 
       {subTab === "transactions" &&
@@ -149,6 +149,7 @@ export default function AddressView({
         ) : (
           <SectionFallback
             label="transactions"
+            placeholderRows={10}
             state={txs}
             onRetry={() => retry("transactions")}
           />
@@ -164,6 +165,7 @@ export default function AddressView({
         ) : (
           <SectionFallback
             label="token balances"
+            placeholderRows={6}
             state={tokens}
             onRetry={() => retry("tokens")}
           />

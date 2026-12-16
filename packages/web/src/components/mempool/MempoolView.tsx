@@ -9,6 +9,8 @@ import { Badge } from "../primitives/Badge";
 import { Dropdown } from "../primitives/Dropdown";
 import { EmptyState } from "../primitives/EmptyState";
 import { MiddleTruncate } from "../primitives/MiddleTruncate";
+import { Skeleton } from "../primitives/Skeleton";
+import { useHoldWhileHovered } from "../primitives/useHoldWhileHovered";
 import { Tooltip } from "../primitives/Tooltip";
 import { TrackedTxPanel } from "./TrackedTxPanel";
 import { useTrackedTxs } from "../../hooks/useTrackedTxs";
@@ -75,6 +77,9 @@ export default function MempoolView() {
     [data, search, sortKey, typeFilter],
   );
 
+  // The list re-ranks every 5 s. Hold it still while the reader points at it.
+  const { shown: rows, holding, bind: holdBind } = useHoldWhileHovered(filtered);
+
   const toggleType = (t: string) => {
     setTypeFilter((prev) => {
       const next = new Set(prev);
@@ -120,10 +125,19 @@ export default function MempoolView() {
             pending, ordered by effective priority tip
           </span>
         </div>
+        {/* Counts placeholder: the header wraps on a phone, so the counts
+            arriving late would push the list down. */}
+        {!data && <Skeleton className="h-4 w-36" />}
         {data && (
           <div
             className="flex items-center gap-row text-xs font-mono theme-text-secondary"
           >
+            {holding && (
+              <span className="inline-flex items-center gap-tight theme-text-muted font-sans">
+                <Icon icon="heroicons:pause" className="w-3.5 h-3.5" aria-hidden />
+                paused
+              </span>
+            )}
             <span>{data.pendingCount.toLocaleString()} pending</span>
             <span className="theme-text-muted">
               {data.queuedCount.toLocaleString()} queued
@@ -133,8 +147,8 @@ export default function MempoolView() {
       </div>
 
       <div className="card overflow-hidden">
-        {/* Toolbar — only meaningful once we have rows to slice. */}
-        {status === "success" && data.transactions.length > 0 && (
+        {/* Toolbar from the first paint, so it never pushes the rows down. */}
+        {(status === "pending" || (status === "success" && data.transactions.length > 0)) && (
           <Toolbar
             search={search}
             onSearch={setSearch}
@@ -144,15 +158,11 @@ export default function MempoolView() {
             typeFilter={typeFilter}
             onToggleType={toggleType}
             showing={filtered.length}
-            total={data.transactions.length}
+            total={data?.transactions.length ?? 0}
+            loading={status === "pending"}
           />
         )}
 
-        {status === "pending" && (
-          <div className="p-8 text-center text-sm theme-text-muted">
-            Loading pending transactions…
-          </div>
-        )}
         {status === "error" && (
           <div className="p-8 text-center text-sm theme-danger">
             {error instanceof Error ? error.message : "Failed to load mempool"}
@@ -174,15 +184,18 @@ export default function MempoolView() {
               subtitle="Try clearing the search or type filters."
             />
           )}
-        {status === "success" && filtered.length > 0 && (
-          <table className="w-full text-sm">
+        {(status === "pending" || (status === "success" && filtered.length > 0)) && (
+          // The table scrolls sideways in its own box on a phone; the page never does.
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm" aria-busy={status === "pending"} {...holdBind}>
+            {status === "pending" && <caption className="sr-only">Loading pending transactions…</caption>}
             <thead>
               <tr className="theme-secondary-bg">
                 {["", "#", "Tx Hash", "From", "Nonce", "Type", "Gas (tip / cap)"].map(
                   (h, idx) => (
                     <th
                       key={h || `col-${idx}`}
-                      className="text-left px-3 py-2.5 text-xs font-medium theme-text-secondary"
+                      className="text-left px-3 py-2.5 text-xs font-medium whitespace-nowrap theme-text-secondary"
                     >
                       {h}
                     </th>
@@ -191,7 +204,10 @@ export default function MempoolView() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((tx, i) => (
+              {/* Placeholder rows at the real row height, so the table does
+                  not grow from a one-line message when the data lands. */}
+              {status === "pending" && <SkeletonRows />}
+              {rows.map((tx, i) => (
                 <tr key={tx.hash} className="bs-t-muted hover:opacity-80">
                   <td className="pl-3 pr-0 py-2 w-7">
                     <PinButton
@@ -239,9 +255,28 @@ export default function MempoolView() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** Ten rows the height of a real one (the pin button sets it: 24px + py-2). */
+function SkeletonRows() {
+  const widths = ["w-6", "w-5", "w-40", "w-32", "w-10", "w-16", "w-24"];
+  return (
+    <>
+      {Array.from({ length: 10 }, (_, r) => (
+        <tr key={r} className="bs-t-muted">
+          {widths.map((w, c) => (
+            <td key={c} className="px-3 py-2">
+              <Skeleton className={`h-6 ${w}`} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
   );
 }
 
@@ -311,6 +346,7 @@ function Toolbar({
   onToggleType,
   showing,
   total,
+  loading,
 }: {
   search: string;
   onSearch: (v: string) => void;
@@ -321,6 +357,8 @@ function Toolbar({
   onToggleType: (t: string) => void;
   showing: number;
   total: number;
+  /** Before the first answer: chip placeholders hold the row's height. */
+  loading: boolean;
 }) {
   return (
     <div className="bs-b-muted">
@@ -358,38 +396,43 @@ function Toolbar({
         </div>
       </div>
 
-      {presentTypes.length > 1 && (
-        <div className="flex items-center gap-inline px-3 pb-2.5 flex-wrap">
-          <span className="text-[11px] theme-text-muted">
-            type
-          </span>
-          {presentTypes.map((t) => {
-            const active = typeFilter.has(t);
-            return (
-              <button
-                key={t}
-                onClick={() => onToggleType(t)}
-                className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 transition-colors"
-                style={{
-                  backgroundColor: active
-                    ? "var(--color-accent-muted)"
-                    : "var(--color-bg-tertiary)",
-                  color: active
-                    ? "var(--color-accent)"
-                    : "var(--color-text-muted)",
-                }}
-              >
-                {TYPE_LABEL[t] ?? t}
-              </button>
-            );
-          })}
-          <span
-            className="ml-auto text-[11px] font-mono theme-text-muted"
-          >
-            showing {showing.toLocaleString()} of {total.toLocaleString()}
-          </span>
-        </div>
-      )}
+      {/* Always rendered, even for one type, so the row never pops in. */}
+      <div className="flex items-center gap-inline px-3 pb-2.5 flex-wrap">
+        <span className="text-[11px] theme-text-muted">
+          type
+        </span>
+        {loading && (
+          <>
+            <Skeleton className="h-[19px] w-14" />
+            <Skeleton className="h-[19px] w-16" />
+          </>
+        )}
+        {presentTypes.map((t) => {
+          const active = typeFilter.has(t);
+          return (
+            <button
+              key={t}
+              onClick={() => onToggleType(t)}
+              className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 transition-colors"
+              style={{
+                backgroundColor: active
+                  ? "var(--color-accent-muted)"
+                  : "var(--color-bg-tertiary)",
+                color: active
+                  ? "var(--color-accent)"
+                  : "var(--color-text-muted)",
+              }}
+            >
+              {TYPE_LABEL[t] ?? t}
+            </button>
+          );
+        })}
+        <span
+          className="ml-auto text-[11px] font-mono theme-text-muted"
+        >
+          showing {showing.toLocaleString()} of {total.toLocaleString()}
+        </span>
+      </div>
     </div>
   );
 }

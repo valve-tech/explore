@@ -295,7 +295,9 @@ describe("<BlockView /> — success table + navigation", () => {
     mockBlock.mockResolvedValue(blockWithTxs());
     renderWithProviders(<BlockView numberOrHash="26804492" onNavigate={vi.fn()} />);
 
-    expect(await screen.findByText(/26,804,492/)).toBeInTheDocument();
+    // The skeleton already shows the number; wait for the loaded card.
+    await waitFor(() => expect(screen.queryByText(/Loading block/i)).not.toBeInTheDocument());
+    expect(screen.getByText(/26,804,492/)).toBeInTheDocument();
     // methodId pill for the first tx, Transfer + Create for the second.
     expect(screen.getByText("0xa9059cbb")).toBeInTheDocument();
     expect(screen.getByText("Transfer")).toBeInTheDocument();

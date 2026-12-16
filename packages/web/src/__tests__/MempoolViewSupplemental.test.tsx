@@ -140,8 +140,9 @@ describe("<MempoolView /> supplemental", () => {
       ]),
     );
     const { container } = renderWithProviders(<MempoolView />);
-    // Wait for the table to render (the Type badge appears once rows exist).
-    await screen.findByText("Legacy");
+    // Wait for the table to render (the Type badge appears once rows exist;
+    // the type filter chip shows the same word).
+    await screen.findAllByText("Legacy");
     // GasCell renders a bare em-dash element when no fee fields are present.
     const dashCells = Array.from(container.querySelectorAll("td span")).filter(
       (el) => el.textContent === "—",
