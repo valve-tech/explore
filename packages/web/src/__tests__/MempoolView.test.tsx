@@ -139,3 +139,63 @@ describe("<MempoolView />", () => {
     });
   });
 });
+
+describe("<MempoolView /> on a phone", () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("draws ten skeleton cards and no table while loading", () => {
+    mockFetch.mockImplementation(() => new Promise(() => {}));
+    const { container } = renderWithProviders(<MempoolView />);
+    expect(container.querySelector("table")).toBeNull();
+    expect(screen.getByText(/Loading pending transactions/i)).toBeInTheDocument();
+    // Ten cards plus the screen-reader line.
+    expect(container.querySelectorAll("ul[aria-busy='true'] > li")).toHaveLength(11);
+  });
+
+  it("renders one clipped card per transaction with its links, pin and gas", async () => {
+    const hash = "0x" + "1".repeat(64);
+    const from = "0x" + "2".repeat(40);
+    mockFetch.mockResolvedValue(
+      snapshot([
+        tx({ hash, from, nonce: 7, maxPriorityFeePerGas: "1500000000", maxFeePerGas: "2000000000" }),
+        tx({ hash: "0x" + "3".repeat(64) }),
+      ]),
+    );
+    const { container } = renderWithProviders(<MempoolView />);
+
+    await screen.findByText(/showing 2 of 2/i);
+    expect(container.querySelector("table")).toBeNull();
+    const cards = container.querySelectorAll("ul[aria-busy='false'] > li");
+    expect(cards).toHaveLength(2);
+
+    const card = cards[0]!;
+    // The full values stay in the text, clipped on one line instead of wrapped.
+    expect(card.textContent).toContain(hash);
+    expect(card.textContent).toContain(from);
+    expect(card.querySelectorAll(".mt-lead")).toHaveLength(2);
+    expect(card.querySelector(".break-all")).toBeNull();
+    expect(card.textContent).toMatch(/nonce 7/);
+    expect(card.textContent).toMatch(/tip 1\.5\s*\/\s*cap 2\s*gwei/);
+    expect(card.textContent).toContain("EIP-1559");
+    expect(card.querySelector("button[aria-label='Track this transaction']")).not.toBeNull();
+  });
+
+  it("holds the cards still while the pointer is over the list", async () => {
+    mockFetch.mockResolvedValue(snapshot([tx()]));
+    const { container } = renderWithProviders(<MempoolView />);
+    await screen.findByText(/showing 1 of 1/i);
+    fireEvent.mouseEnter(container.querySelector("ul[aria-busy]")!);
+    expect(await screen.findByText("paused")).toBeInTheDocument();
+  });
+});

@@ -11,6 +11,7 @@ import { EmptyState } from "../primitives/EmptyState";
 import { MiddleTruncate } from "../primitives/MiddleTruncate";
 import { Skeleton } from "../primitives/Skeleton";
 import { useHoldWhileHovered } from "../primitives/useHoldWhileHovered";
+import { useIsMobile } from "../../hooks/useMediaQuery";
 import { Tooltip } from "../primitives/Tooltip";
 import { TrackedTxPanel } from "./TrackedTxPanel";
 import { useTrackedTxs } from "../../hooks/useTrackedTxs";
@@ -79,6 +80,9 @@ export default function MempoolView() {
 
   // The list re-ranks every 5 s. Hold it still while the reader points at it.
   const { shown: rows, holding, bind: holdBind } = useHoldWhileHovered(filtered);
+
+  const isMobile = useIsMobile();
+  const showList = status === "pending" || (status === "success" && filtered.length > 0);
 
   const toggleType = (t: string) => {
     setTypeFilter((prev) => {
@@ -184,7 +188,60 @@ export default function MempoolView() {
               subtitle="Try clearing the search or type filters."
             />
           )}
-        {(status === "pending" || (status === "success" && filtered.length > 0)) && (
+        {showList && isMobile && (
+          // Phone: one fixed-height card per transaction, so a re-rank swaps
+          // cards in place instead of moving the page.
+          <ul aria-busy={status === "pending"} {...holdBind}>
+            {status === "pending" && <li className="sr-only">Loading pending transactions…</li>}
+            {status === "pending" && <SkeletonCards />}
+            {rows.map((tx, i) => (
+              <li key={tx.hash} className="bs-t-muted p-2 sm:p-4 flex flex-col gap-tight">
+                <div className="flex items-center gap-inline min-w-0">
+                  <PinButton
+                    hash={tx.hash}
+                    tracked={trackedSet.has(tx.hash.toLowerCase())}
+                  />
+                  <span className="num text-xs theme-text-muted">{i + 1}</span>
+                  <ExplorerLink
+                    target={{ type: "tx", value: tx.hash }}
+                    onNavigate={onNavigate}
+                    className="min-w-0 font-mono text-xs hover:underline cursor-pointer theme-accent"
+                  >
+                    <MiddleTruncate value={tx.hash} copyable={false} phone="clip" className="font-mono text-xs theme-accent" />
+                  </ExplorerLink>
+                  <Badge
+                    variant={tx.type === "eip1559" ? "info" : "neutral"}
+                    className="ml-auto shrink-0 whitespace-nowrap"
+                  >
+                    {TYPE_LABEL[tx.type] ?? tx.type}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between gap-inline min-w-0">
+                  <span className="flex items-center gap-inline min-w-0">
+                    <span className="text-xs theme-text-muted">From</span>
+                    <ExplorerLink
+                      target={{ type: "address", value: tx.from }}
+                      onNavigate={onNavigate}
+                      className="min-w-0 font-mono text-xs hover:underline cursor-pointer theme-accent"
+                    >
+                      <MiddleTruncate value={tx.from} copyable={false} phone="clip" className="font-mono text-xs theme-accent" />
+                    </ExplorerLink>
+                  </span>
+                  <span className="num text-xs shrink-0 theme-text-secondary">
+                    <span className="theme-text-muted">nonce </span>
+                    {tx.nonce.toLocaleString()}
+                  </span>
+                </div>
+                {/* The gas readout needs the whole line: tip and cap run to
+                    40 characters on PulseChain. */}
+                <div className="truncate text-xs">
+                  <GasCell tx={tx} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {showList && !isMobile && (
           // The table scrolls sideways in its own box on a phone; the page never does.
           <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm" aria-busy={status === "pending"} {...holdBind}>
@@ -275,6 +332,21 @@ function SkeletonRows() {
             </td>
           ))}
         </tr>
+      ))}
+    </>
+  );
+}
+
+/** Ten phone cards the height of a real one: a 24px line and two 16px lines. */
+function SkeletonCards() {
+  return (
+    <>
+      {Array.from({ length: 10 }, (_, r) => (
+        <li key={r} className="bs-t-muted p-2 sm:p-4 flex flex-col gap-tight">
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="h-4 w-56" />
+          <Skeleton className="h-4 w-64" />
+        </li>
       ))}
     </>
   );
