@@ -19,6 +19,12 @@ export interface MiddleTruncateProps {
    * the full value on hover when `copyable` is false.
    */
   copyable?: boolean;
+  /**
+   * Phone presentation. "wrap" (default) shows the full value on as many lines
+   * as it needs. "clip" keeps the one-line middle clip, for a list row whose
+   * height must not change with the value.
+   */
+  phone?: "wrap" | "clip";
 }
 
 /**
@@ -44,13 +50,14 @@ export function MiddleTruncate({
   tailChars = 4,
   className,
   copyable = true,
+  phone = "wrap",
 }: MiddleTruncateProps): ReactElement {
   const isMobile = useIsMobile();
 
   // Phone: the full value wraps in place. Same DOM text as desktop (searchable),
   // just no single-line clip — so it flows instead of overflowing. The full
   // value is already visible, so no tooltip/copy affordance is needed.
-  if (isMobile) {
+  if (isMobile && phone === "wrap") {
     return (
       <span
         className={`break-all${className ? ` ${className}` : ""}`}

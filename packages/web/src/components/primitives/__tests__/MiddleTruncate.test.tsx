@@ -98,4 +98,14 @@ describe("MiddleTruncate — mobile (wrap)", () => {
     expect(cls).toContain("break-all");
     expect(cls).toContain("font-mono");
   });
+
+  it('keeps the one-line clip on mobile when phone="clip"', () => {
+    mockViewport(true);
+    const { container } = render(
+      <MiddleTruncate value={ADDR} copyable={false} phone="clip" />,
+    );
+    expect(container.textContent).toBe(ADDR);
+    expect(container.querySelector(".mt-lead")).not.toBeNull();
+    expect(container.querySelector(".break-all")).toBeNull();
+  });
 });
