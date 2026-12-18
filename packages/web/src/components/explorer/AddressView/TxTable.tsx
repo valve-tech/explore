@@ -14,6 +14,10 @@ import { ResolvedAmount } from "../../primitives/ResolvedAmount";
 import { DataTable, type Column } from "../../primitives/DataTable";
 import { RelationIcons } from "./RelationIcons";
 import { Icon } from "@iconify/react";
+import type { ReactNode } from "react";
+import { useInnerRevertMarks } from "./useInnerRevertMarks";
+
+const INNER_REVERT_LABEL = "Succeeded, but an inner call reverted";
 
 interface Props {
   txs: AddressTransaction[];
@@ -22,7 +26,9 @@ interface Props {
 }
 
 export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
-  const symbol = chainSymbol(useActiveChainId());
+  const chainId = useActiveChainId();
+  const symbol = chainSymbol(chainId);
+  const innerReverts = useInnerRevertMarks(txs, chainId);
 
   const columns: Column<AddressTransaction>[] = [
     {
@@ -111,16 +117,9 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
     {
       key: "status",
       header: "Status",
-      // Only a failure gets a mark. A column of green dots says nothing, and a
-      // red one is easier to spot alone.
-      cell: (tx) =>
-        tx.isError === "0" ? null : (
-          <Tooltip label="Failed: the transaction reverted">
-            <span className="inline-flex theme-danger" aria-label="Failed">
-              <Icon icon="heroicons:x-circle" className="w-4 h-4" aria-hidden />
-            </span>
-          </Tooltip>
-        ),
+      // A failure gets a red mark; a success with an inner revert gets amber.
+      // A clean success gets nothing: a column of green dots says nothing.
+      cell: (tx) => statusMark(tx, innerReverts.get(tx.hash) === true),
     },
     {
       key: "actions",
@@ -140,6 +139,30 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
       rowKey={(tx, i) => `${tx.hash}-${i}`}
       emptyLabel="No transactions"
     />
+  );
+}
+
+/**
+ * The status mark for one row. Failed wins over an inner revert, which is only
+ * ever read for a successful row.
+ */
+export function statusMark(tx: AddressTransaction, innerReverted: boolean): ReactNode {
+  if (tx.isError !== "0") {
+    return (
+      <Tooltip label="Failed: the transaction reverted">
+        <span className="inline-flex theme-danger" aria-label="Failed">
+          <Icon icon="heroicons:x-circle" className="w-4 h-4" aria-hidden />
+        </span>
+      </Tooltip>
+    );
+  }
+  if (!innerReverted) return null;
+  return (
+    <Tooltip label={INNER_REVERT_LABEL}>
+      <span className="inline-flex theme-warning" aria-label={INNER_REVERT_LABEL}>
+        <Icon icon="heroicons:exclamation-triangle" className="w-4 h-4" aria-hidden />
+      </span>
+    </Tooltip>
   );
 }
 

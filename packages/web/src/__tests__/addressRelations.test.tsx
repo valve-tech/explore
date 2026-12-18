@@ -7,8 +7,10 @@
  * isValidator(address).
  */
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { render as baseRender, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import fixture from "./fixtures/bridgeValidatorTx.json";
 import type { TransactionDetails, AddressTransaction } from "../api/explorer";
 import { findAddressOccurrences } from "../components/explorer/TxDetail/addressOccurrences";
@@ -18,6 +20,11 @@ import type { AddressRelation } from "../lib/addressRelations";
 
 const VALIDATOR = "0x5ECfE77502317F3677f23C3b8Ab17929ACE3D74E";
 const tx = fixture as unknown as TransactionDetails;
+
+
+// TxTable reads trace results through TanStack Query, so the tab needs a client.
+const render = (ui: ReactElement) =>
+  baseRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe("findAddressOccurrences", () => {
   it("names the exact calls for a validator seen only in the trace", () => {
