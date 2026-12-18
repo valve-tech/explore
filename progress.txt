@@ -8,6 +8,14 @@
 - Not verified in a browser: no non-demo node reachable from this machine, so the amber mark has only unit-test coverage (mocked fetch and mocked endpoint). Check it on a real node before trusting it in production.
 - Known limit: the cache is keyed by chain and hash, not by node URL. Switching a node does not re-ask for hashes already answered this session.
 
+## 2026-12-17 Mempool phone cards
+
+- Below sm the mempool list is a <ul> of fixed 80px cards (was a 137px table row): pin, rank, hash and type badge; From and nonce; gas. Skeleton cards are also 80px. The table at sm and up is untouched (40px rows).
+- The type badge sits on line one, not beside the gas: "tip 1,743,333.333 / cap 10,743,333.333 gwei" is about 300px of a 343px card, so gas needs its own line (it truncates rather than wraps if a value is longer still).
+- MiddleTruncate has a new phone="clip" option. Its default on a phone is still to wrap the full value, which is what made the table rows tall.
+- Trap: a div holding only a text-xs span keeps the body line height (24px). Put text-xs on the div to get 16px.
+- Not measured: layout shift on a real phone after the change, and the hold on a real touch screen (checked with a mouse pointer at 375px only).
+
 ## 2026-12-16 Loaders hold their size (layout shift)
 
 Measured layout shift (CLS) with a PerformanceObserver script on production, then locally after the fix (25 s per page):
