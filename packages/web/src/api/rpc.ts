@@ -17,6 +17,17 @@ export interface JsonRpcRequest {
   params?: unknown[];
 }
 
+/** A non-2xx reply from the user's node. `status` lets callers tell a refused
+ *  method (403) from a transient failure (500). */
+export class RpcHttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "RpcHttpError";
+    this.status = status;
+  }
+}
+
 export interface JsonRpcResponse {
   jsonrpc: string;
   id: number | string | null;
@@ -50,6 +61,6 @@ export async function sendRpcRequest(
     body: JSON.stringify(request),
     signal,
   });
-  if (!res.ok) throw new Error(`RPC request failed: ${res.statusText}`);
+  if (!res.ok) throw new RpcHttpError(res.status, `RPC request failed: ${res.statusText}`);
   return res.json();
 }
