@@ -1,3 +1,13 @@
+## 2026-12-17 Inner-call revert mark on the address tx table (branch worktree-agent-abc2431d88cc97c11)
+
+- A successful row whose trace has a reverted nested call gets an amber exclamation-triangle mark ("Succeeded, but an inner call reverted"). Failed rows keep the red x-circle.
+- Server does not trace per row (production debug endpoints 403). The check runs in the browser against the user's own node only: lib/byoInnerCalls.ts. Gate: canTraceChain (override set, and no vk_demo in the URL). Never on the shared demo key.
+- Per-row TanStack queries keyed ["byo-inner-revert", chainId, hash], staleTime Infinity, retry false. Concurrency cap 4, module-wide. A 401/403 or JSON-RPC -32601 closes a per-page gate; the page's other rows then fail fast with no request. Refusals and failures are never cached as false (failed queries are not persisted).
+- api/rpc.ts now throws RpcHttpError (carries status) for non-2xx. Same message as before.
+- Test trap: TxTable now calls useQueries, so any test that renders TransactionsTab must wrap a QueryClientProvider (addressRelations.test.tsx did).
+- Not verified in a browser: no non-demo node reachable from this machine, so the amber mark has only unit-test coverage (mocked fetch and mocked endpoint). Check it on a real node before trusting it in production.
+- Known limit: the cache is keyed by chain and hash, not by node URL. Switching a node does not re-ask for hashes already answered this session.
+
 ## 2026-12-16 Loaders hold their size (layout shift)
 
 Measured layout shift (CLS) with a PerformanceObserver script on production, then locally after the fix (25 s per page):
