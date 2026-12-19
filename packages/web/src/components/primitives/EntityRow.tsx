@@ -86,7 +86,7 @@ export default function EntityRow({
          * "#27,372…" for a block number and "0.0₇2 …" for an amount, cutting
          * exactly the digits that carried the meaning. Let the hash absorb it.
          */
-        <span className="relative shrink-0 flex flex-col text-right">
+        <span className="relative shrink-0 ml-auto flex flex-col text-right">
           <span className="theme-text theme-mono text-xs tabular-nums">{right}</span>
           <span className="theme-text-muted theme-mono text-xs tabular-nums">{rightSub}</span>
         </span>
