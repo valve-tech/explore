@@ -22,5 +22,5 @@
       "@networkHealth/*": ["../api/src/services/networkHealth/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", ".storybook"]
 }

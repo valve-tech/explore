@@ -22,6 +22,6 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ["dist/", "build/", "node_modules/", "*.config.*"],
+    ignores: ["dist/", "build/", "node_modules/", "**/storybook-static/", "*.config.*"],
   },
 );

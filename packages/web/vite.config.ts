@@ -104,6 +104,9 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.{ts,tsx}",
         "src/**/_test-utils.tsx",
+        // Storybook stories and their fixtures: display code, not app logic.
+        "src/**/*.stories.tsx",
+        "src/storybook/**",
         "src/test-setup.ts",
         "src/main.tsx",
         "src/vite-env.d.ts",

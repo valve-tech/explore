@@ -1,0 +1,7 @@
+<!-- Stories run offline. The browser itself refuses any image, request, or
+     font from another host, so a story that forgets to stub one fails in the
+     console instead of reaching production, a chain node, or an image host. -->
+<meta
+  http-equiv="Content-Security-Policy"
+  content="img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:* ws://127.0.0.1:*"
+/>
