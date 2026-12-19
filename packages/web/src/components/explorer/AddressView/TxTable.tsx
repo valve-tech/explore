@@ -263,7 +263,7 @@ function LinkButton({
 function DirectionBadge({ isIn }: { isIn: boolean }) {
   return (
     <span
-      className="text-[9px] font-bold px-1 py-0.5 rounded"
+      className="shrink-0 whitespace-nowrap text-[9px] font-bold px-1 py-0.5 rounded"
       style={{
         backgroundColor: isIn
           ? "var(--color-success-muted)"
