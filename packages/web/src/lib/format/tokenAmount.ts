@@ -115,7 +115,10 @@ export function formatGwei(
 ): string | null {
   if (wei == null) return null;
   try {
-    return formatAmountDisplay(BigInt(wei), 9, { maxFractionDigits });
+    const value = BigInt(wei);
+    const capped = formatAmountDisplay(value, 9, { maxFractionDigits });
+    // A real fee must not read as zero, so one that rounds away shows in full.
+    return capped === "0" && value !== 0n ? formatAmountDisplay(value, 9) : capped;
   } catch {
     return null;
   }
