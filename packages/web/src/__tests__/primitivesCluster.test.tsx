@@ -176,6 +176,11 @@ describe("<TokenImage />", () => {
     expect(screen.getByText("W")).toBeInTheDocument();
   });
 
+  it("keeps an emoji whole when the symbol starts with one", () => {
+    render(<TokenImage address="" symbol="🚀MOON" />);
+    expect(screen.getByText("🚀")).toBeInTheDocument();
+  });
+
   it("falls back to the coin glyph when no symbol is provided and image errors", () => {
     render(<TokenImage address={WPLS} />);
     fireEvent.error(screen.getByRole("img", { name: "token" }));

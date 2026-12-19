@@ -37,7 +37,8 @@ export function TokenImage({
   const box = { width: size, height: size } as const;
 
   if (errored || !address) {
-    const glyph = symbol?.trim()?.[0]?.toUpperCase();
+    // Array.from splits by code point, so an emoji stays whole.
+    const glyph = Array.from(symbol?.trim() ?? "")[0]?.toUpperCase();
     return (
       <span
         className={`inline-flex items-center justify-center shrink-0 font-semibold ${className}`}
