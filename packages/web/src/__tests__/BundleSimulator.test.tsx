@@ -117,7 +117,7 @@ describe("BundleSimulator presentational pieces", () => {
   it("TxCard fires onChange for each field and onRemove when removable", () => {
     const onChange = vi.fn();
     const onRemove = vi.fn();
-    render(
+    renderWithProviders(
       <TxCard tx={tx} index={0} onChange={onChange} onRemove={onRemove} canRemove />,
     );
     // From, To, and Calldata all use "0x..." placeholder (inputs + textarea).
@@ -138,7 +138,7 @@ describe("BundleSimulator presentational pieces", () => {
 
   it("TxCard hides the Remove button when not removable, flags invalid addresses", () => {
     const badTx: BundleTxEntry = { ...tx, from: "0xbad", to: "0xbad" };
-    render(<TxCard tx={badTx} index={1} onChange={vi.fn()} onRemove={vi.fn()} canRemove={false} />);
+    renderWithProviders(<TxCard tx={badTx} index={1} onChange={vi.fn()} onRemove={vi.fn()} canRemove={false} />);
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
     expect(screen.getByText("Transaction #2")).toBeInTheDocument();
   });

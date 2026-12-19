@@ -6,6 +6,7 @@ import AbiInput from "./AbiInput";
 import { simulateTransaction } from "../api/simulate";
 import { useActiveChainId } from "../lib/activeChain";
 import type { SimulationResult, StateOverride } from "../types";
+import { chainSymbol } from "../lib/chains";
 
 interface SimulationFormProps {
   onResult: (result: SimulationResult | null) => void;
@@ -42,7 +43,7 @@ export default function SimulationForm({
     onResult(null);
 
     try {
-      // Convert PLS value to wei exactly (viem parseUnits, not float math).
+      // Convert the value to wei exactly (viem parseUnits, not float math).
       let weiValue: string | undefined;
       const weiBigInt = value ? parseAmountToBase(value, 18) : null;
       if (weiBigInt !== null) {
@@ -143,7 +144,7 @@ export default function SimulationForm({
         {/* Value */}
         <div>
           <label className={`text-xs font-medium mb-1.5 block ${labelClass}`}>
-            Value (PLS)
+            Value ({chainSymbol(chainId)})
           </label>
           <div className="relative">
             <input

@@ -1,5 +1,7 @@
 import { isAddress } from "viem";
 import type { BundleTxEntry } from "../../types";
+import { useActiveChainId } from "../../lib/activeChain";
+import { chainSymbol } from "../../lib/chains";
 
 // Theme-token bits compose via className; only the borderless box-shadow
 // outline stays as an inline style because there's no utility for it.
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function TxCard({ tx, index, onChange, onRemove, canRemove }: Props) {
+  const symbol = chainSymbol(useActiveChainId());
   const fromValid = !tx.from || isAddress(tx.from);
   const toValid = !tx.to || isAddress(tx.to);
 
@@ -93,7 +96,7 @@ export function TxCard({ tx, index, onChange, onRemove, canRemove }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-row">
         <div>
           <label className={`text-xs font-medium mb-1 block ${labelClass}`}>
-            Value (PLS)
+            Value ({symbol})
           </label>
           <input
             type="text"

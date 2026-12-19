@@ -1,4 +1,4 @@
-import { formatEther } from "viem";
+import { formatCappedAmount } from "../../lib/format/tokenAmount";
 import {
   formatDecodedValue,
   type DecodedRow,
@@ -25,17 +25,14 @@ export function truncateHex(
 }
 
 /**
- * Format a wei amount as a human-readable PLS string. Up to 6 significant
- * decimals, trailing zeros stripped, "0" for exact zero. Falls back to the
+ * Format a wei amount in the chain's native asset. Up to 6 decimals, or all
+ * of them when 6 would read as zero; "0" only for exact zero. Falls back to the
  * raw input if it isn't a valid BigInt — defensive against malformed
  * upstream payloads but unlikely in practice.
  */
-export function formatPlsValue(wei: string): string {
+export function formatNativeValue(wei: string): string {
   try {
-    const formatted = formatEther(BigInt(wei));
-    const num = parseFloat(formatted);
-    if (num === 0) return "0";
-    return num.toLocaleString(undefined, { maximumFractionDigits: 6 });
+    return formatCappedAmount(BigInt(wei), 18, 6);
   } catch {
     return wei;
   }

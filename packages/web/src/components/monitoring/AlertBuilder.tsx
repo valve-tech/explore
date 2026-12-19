@@ -12,6 +12,7 @@ import { useActiveChainId } from "../../lib/activeChain";
 import { BasicInfoCard } from "./AlertBuilder/BasicInfoCard";
 import { ConditionsCard } from "./AlertBuilder/ConditionsCard";
 import { NotificationChannelsCard } from "./AlertBuilder/NotificationChannelsCard";
+import { chainSymbol } from "../../lib/chains";
 
 interface AlertBuilderProps {
   alert?: Alert | null;
@@ -122,6 +123,7 @@ export default function AlertBuilder({
 
       <ConditionsCard
         type={type}
+        symbol={chainSymbol(alert?.chainid ?? activeChainId)}
         conditions={conditions}
         setConditions={setConditions}
       />

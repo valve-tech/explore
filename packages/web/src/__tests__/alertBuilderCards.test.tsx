@@ -77,6 +77,7 @@ describe("<ConditionsCard />", () => {
     const setConditions = vi.fn();
     render(
       <ConditionsCard
+        symbol="ETH"
         type={type}
         conditions={conditions}
         setConditions={setConditions}

@@ -4,6 +4,8 @@ import { cardStyle, inputStyle, labelStyle } from "./styles";
 
 interface Props {
   type: AlertType;
+  /** Native asset of the chain the alert watches. */
+  symbol: string;
   conditions: AlertConditions;
   setConditions: (c: AlertConditions) => void;
 }
@@ -48,7 +50,7 @@ function TextField({
   );
 }
 
-export function ConditionsCard({ type, conditions, setConditions }: Props) {
+export function ConditionsCard({ type, symbol, conditions, setConditions }: Props) {
   const patch = (updates: Partial<AlertConditions>) =>
     setConditions({ ...conditions, ...updates });
 
@@ -115,7 +117,7 @@ export function ConditionsCard({ type, conditions, setConditions }: Props) {
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <TextField
-              label="Threshold (PLS)"
+              label={`Threshold (${symbol})`}
               value={conditions.threshold ?? ""}
               onChange={(v) => patch({ threshold: v })}
               placeholder="1000"

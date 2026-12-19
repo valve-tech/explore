@@ -23,6 +23,7 @@ import {
   NoStateChangesPanel,
   StateDiffUnavailablePanel,
 } from "./ForkSimulator/Panels";
+import { chainSymbol } from "../lib/chains";
 
 function plsToWeiHex(plsValue: string): string | undefined {
   const wei = parseAmountToBase(plsValue, 18); // exact, no float
@@ -57,6 +58,8 @@ export default function ForkSimulator() {
   const [blockNumber, setBlockNumber] = useState("");
 
   const [result, setResult] = useState<ForkSimulationResult | null>(null);
+  // The reader can switch chain while a result is on screen.
+  const [resultChainId, setResultChainId] = useState(chainId);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,6 +90,7 @@ export default function ForkSimulator() {
         return;
       }
       setResult(response.result ?? null);
+      setResultChainId(chainId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unexpected error");
     } finally {
@@ -148,7 +152,10 @@ export default function ForkSimulator() {
           {result.revertReason && <RevertReasonBlock reason={result.revertReason} />}
 
           {result.stateDiff.balanceChanges.length > 0 && (
-            <BalanceChangesTable changes={result.stateDiff.balanceChanges} />
+            <BalanceChangesTable
+              changes={result.stateDiff.balanceChanges}
+              symbol={chainSymbol(resultChainId)}
+            />
           )}
           {result.stateDiff.storageChanges.length > 0 && (
             <StorageChangesTable changes={result.stateDiff.storageChanges} />

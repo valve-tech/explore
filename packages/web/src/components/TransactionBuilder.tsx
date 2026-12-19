@@ -11,9 +11,13 @@ import {
   parseArgValue,
 } from "./TransactionBuilder/abi";
 import { plsToWei } from "./TransactionBuilder/value";
+import { useActiveChainId } from "../lib/activeChain";
+import { chainSymbol } from "../lib/chains";
+import { scoped } from "../api/chainScope";
 
 export default function TransactionBuilder() {
   const navigate = useNavigate();
+  const chainId = useActiveChainId();
   const [contractAddress, setContractAddress] = useState("");
   const [fromAddress, setFromAddress] = useState("");
   const [selectedFn, setSelectedFn] = useState<AbiFunction | null>(null);
@@ -83,7 +87,7 @@ export default function TransactionBuilder() {
       const weiHex = plsToWei(value);
       if (weiHex) body.value = weiHex;
 
-      const res = await fetch(apiUrl("/api/simulate/fork"), {
+      const res = await fetch(scoped(apiUrl("/api/simulate/fork"), chainId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -100,7 +104,7 @@ export default function TransactionBuilder() {
     } finally {
       setLoading(false);
     }
-  }, [selectedFn, validAddress, args, contractAddress, fromAddress, value]);
+  }, [selectedFn, validAddress, args, contractAddress, fromAddress, value, chainId]);
 
   return (
     <div className="flex flex-col gap-0">
@@ -255,7 +259,7 @@ export default function TransactionBuilder() {
                 {selectedFn.stateMutability === "payable" && (
                   <div>
                     <label className="text-xs block mb-1 theme-warning">
-                      Value (PLS)
+                      Value ({chainSymbol(chainId)})
                     </label>
                     <input
                       type="text"

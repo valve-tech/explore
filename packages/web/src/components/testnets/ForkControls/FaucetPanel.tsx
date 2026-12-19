@@ -2,7 +2,7 @@ import { useState } from "react";
 import { fundAddress } from "../../../api/testnets";
 import { inputStyle, msgColor, sectionStyle } from "./styles";
 
-export function FaucetPanel({ forkId }: { forkId: string }) {
+export function FaucetPanel({ forkId, symbol }: { forkId: string; symbol: string }) {
   const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("10000");
   const [loading, setLoading] = useState(false);
@@ -14,7 +14,7 @@ export function FaucetPanel({ forkId }: { forkId: string }) {
     setMsg(null);
     try {
       await fundAddress(forkId, address.trim(), amount.trim());
-      setMsg(`Funded ${amount} PLS to ${address.slice(0, 10)}...`);
+      setMsg(`Funded ${amount} ${symbol} to ${address.slice(0, 10)}...`);
       setAddress("");
     } catch (err) {
       setMsg(`Error: ${err instanceof Error ? err.message : "Failed to fund"}`);
@@ -43,7 +43,7 @@ export function FaucetPanel({ forkId }: { forkId: string }) {
           type="text"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="Amount (PLS)"
+          placeholder={`Amount (${symbol})`}
           className="w-32 px-2 py-1.5 rounded text-sm"
           style={inputStyle}
         />

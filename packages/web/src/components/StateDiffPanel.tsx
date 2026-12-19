@@ -10,12 +10,14 @@ import {
 } from "../lib/storageDecode";
 import {
   truncateHex,
-  formatPlsValue,
+  formatNativeValue,
   deltaTone,
   isDeltaPositive,
   formatDecodedShort,
 } from "./StateDiffPanel/formatters";
 import { Tooltip } from "./primitives/Tooltip";
+import { useActiveChainId } from "../lib/activeChain";
+import { chainSymbol } from "../lib/chains";
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -82,6 +84,7 @@ function TableHeader({ cols }: { cols: string[] }) {
 
 function BalanceChangesSection({ changes }: { changes: BalanceChange[] }) {
   const [expanded, setExpanded] = useState(true);
+  const symbol = chainSymbol(useActiveChainId());
 
   return (
     <div>
@@ -94,7 +97,7 @@ function BalanceChangesSection({ changes }: { changes: BalanceChange[] }) {
       {expanded && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <TableHeader cols={["Address", "Before (PLS)", "After (PLS)", "Delta"]} />
+            <TableHeader cols={["Address", `Before (${symbol})`, `After (${symbol})`, "Delta"]} />
             <tbody>
               {changes.map((change, i) => {
                 const positive = isDeltaPositive(change.delta);
@@ -116,16 +119,16 @@ function BalanceChangesSection({ changes }: { changes: BalanceChange[] }) {
                     <td
                       className="px-3 py-2 theme-text-secondary"
                     >
-                      {formatPlsValue(change.before)}
+                      {formatNativeValue(change.before)}
                     </td>
                     <td
                       className="px-3 py-2 theme-text"
                     >
-                      {formatPlsValue(change.after)}
+                      {formatNativeValue(change.after)}
                     </td>
                     <td className={`px-3 py-2 font-semibold theme-mono ${deltaClass}`}>
                       {deltaPrefix}
-                      {formatPlsValue(change.delta.replace(/^-/, ""))}
+                      {formatNativeValue(change.delta.replace(/^-/, ""))}
                     </td>
                   </tr>
                 );

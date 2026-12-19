@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   truncateHex,
-  formatPlsValue,
+  formatNativeValue,
   isDeltaPositive,
   formatDecodedShort,
 } from "../components/StateDiffPanel/formatters";
@@ -51,32 +51,36 @@ describe("truncateHex", () => {
   });
 });
 
-describe("formatPlsValue", () => {
+describe("formatNativeValue", () => {
   it("formats one PLS (1e18 wei) as '1'", () => {
-    expect(formatPlsValue("1000000000000000000")).toBe("1");
+    expect(formatNativeValue("1000000000000000000")).toBe("1");
   });
 
   it("strips trailing zeros in fractional values", () => {
-    expect(formatPlsValue("1500000000000000000")).toBe("1.5");
+    expect(formatNativeValue("1500000000000000000")).toBe("1.5");
+  });
+
+  it("shows an amount too small for 6 decimals in full, not as zero", () => {
+    expect(formatNativeValue("1")).toBe("0.000000000000000001");
   });
 
   it("returns '0' exactly for a zero input", () => {
-    expect(formatPlsValue("0")).toBe("0");
+    expect(formatNativeValue("0")).toBe("0");
   });
 
   it("rounds to 6 significant decimals max", () => {
     // 1.23456789012... PLS in wei
-    expect(formatPlsValue("1234567890123456789")).toBe("1.234568");
+    expect(formatNativeValue("1234567890123456789")).toBe("1.234568");
   });
 
   it("handles a value larger than Number.MAX_SAFE_INTEGER via BigInt", () => {
     // 1e25 wei = 10,000,000 PLS
     const tenMillionPls = "10000000000000000000000000";
-    expect(formatPlsValue(tenMillionPls)).toBe("10,000,000");
+    expect(formatNativeValue(tenMillionPls)).toBe("10,000,000");
   });
 
   it("returns the raw input on a malformed wei string (defensive fallback)", () => {
-    expect(formatPlsValue("not-a-number")).toBe("not-a-number");
+    expect(formatNativeValue("not-a-number")).toBe("not-a-number");
   });
 });
 

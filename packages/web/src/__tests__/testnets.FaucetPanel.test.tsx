@@ -21,17 +21,17 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("FaucetPanel", () => {
   it("Fund is disabled until an address is entered", () => {
-    render(<FaucetPanel forkId={FORK_ID} />);
+    render(<FaucetPanel forkId={FORK_ID} symbol="tPLS" />);
     expect(screen.getByRole("button", { name: "Fund" })).toBeDisabled();
   });
 
   it("funds the trimmed address with the entered amount and clears the field", async () => {
     fundAddress.mockResolvedValue(undefined);
-    render(<FaucetPanel forkId={FORK_ID} />);
+    render(<FaucetPanel forkId={FORK_ID} symbol="tPLS" />);
 
     const addr = screen.getByPlaceholderText("0x... address");
     fireEvent.change(addr, { target: { value: RECIPIENT } });
-    fireEvent.change(screen.getByPlaceholderText("Amount (PLS)"), {
+    fireEvent.change(screen.getByPlaceholderText("Amount (tPLS)"), {
       target: { value: "5000" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Fund" }));
@@ -40,13 +40,13 @@ describe("FaucetPanel", () => {
       expect(fundAddress).toHaveBeenCalledWith(FORK_ID, RECIPIENT, "5000"),
     );
     // The success message slices the first 10 chars of the address.
-    await screen.findByText("Funded 5000 PLS to 0xA1077a29...");
+    await screen.findByText("Funded 5000 tPLS to 0xA1077a29...");
     expect((addr as HTMLInputElement).value).toBe("");
   });
 
   it("surfaces an error message on failure", async () => {
     fundAddress.mockRejectedValue(new Error("insufficient faucet balance"));
-    render(<FaucetPanel forkId={FORK_ID} />);
+    render(<FaucetPanel forkId={FORK_ID} symbol="tPLS" />);
 
     fireEvent.change(screen.getByPlaceholderText("0x... address"), {
       target: { value: RECIPIENT },
@@ -57,7 +57,7 @@ describe("FaucetPanel", () => {
   });
 
   it("keeps Fund disabled for a whitespace-only address", () => {
-    render(<FaucetPanel forkId={FORK_ID} />);
+    render(<FaucetPanel forkId={FORK_ID} symbol="tPLS" />);
     fireEvent.change(screen.getByPlaceholderText("0x... address"), {
       target: { value: "   " },
     });
@@ -67,7 +67,7 @@ describe("FaucetPanel", () => {
 
   it("uses the generic message for a non-Error rejection", async () => {
     fundAddress.mockRejectedValue("boom");
-    render(<FaucetPanel forkId={FORK_ID} />);
+    render(<FaucetPanel forkId={FORK_ID} symbol="tPLS" />);
     fireEvent.change(screen.getByPlaceholderText("0x... address"), {
       target: { value: RECIPIENT },
     });

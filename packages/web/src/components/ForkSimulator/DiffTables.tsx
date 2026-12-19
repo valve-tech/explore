@@ -1,11 +1,16 @@
 import type { ForkSimulationResult } from "../../api/simulate";
 import { DiffSection } from "./primitives";
 import { Tooltip } from "../primitives/Tooltip";
+import { parseEther } from "viem";
+import { formatCappedAmount } from "../../lib/format/tokenAmount";
 
 export function BalanceChangesTable({
   changes,
+  symbol,
 }: {
   changes: ForkSimulationResult["stateDiff"]["balanceChanges"];
+  /** Native asset of the chain the simulation ran on. */
+  symbol: string;
 }) {
   return (
     <DiffSection title="Balance Changes" count={changes.length}>
@@ -16,8 +21,8 @@ export function BalanceChangesTable({
           <thead>
             <tr className="theme-text-muted">
               <th className="text-left py-1 px-2">Address</th>
-              <th className="text-right py-1 px-2">Before (PLS)</th>
-              <th className="text-right py-1 px-2">After (PLS)</th>
+              <th className="text-right py-1 px-2">Before ({symbol})</th>
+              <th className="text-right py-1 px-2">After ({symbol})</th>
               <th className="text-right py-1 px-2">Delta</th>
             </tr>
           </thead>
@@ -35,12 +40,12 @@ export function BalanceChangesTable({
                 <td
                   className="text-right py-1.5 px-2 theme-text-muted"
                 >
-                  {parseFloat(bc.before).toFixed(4)}
+                  {formatCappedAmount(parseEther(bc.before), 18, 4)}
                 </td>
                 <td
                   className="text-right py-1.5 px-2 theme-text"
                 >
-                  {parseFloat(bc.after).toFixed(4)}
+                  {formatCappedAmount(parseEther(bc.after), 18, 4)}
                 </td>
                 <td
                   className={`text-right py-1.5 px-2 font-semibold ${

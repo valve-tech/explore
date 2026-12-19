@@ -6,6 +6,7 @@ import { SnapshotsPanel } from "./ForkControls/SnapshotsPanel";
 import { TimeTravelPanel } from "./ForkControls/TimeTravelPanel";
 import { MineBlocksPanel } from "./ForkControls/MineBlocksPanel";
 import { DestroyPanel } from "./ForkControls/DestroyPanel";
+import { DEFAULT_CHAIN_ID, chainSymbol } from "../../lib/chains";
 
 interface ForkControlsProps {
   fork: ForkInfo;
@@ -25,7 +26,7 @@ export default function ForkControls({
         <ForkChainBadge chainId={fork.chainId} />
       </div>
       <RpcUrlPanel rpcUrl={fork.rpcUrl} />
-      <FaucetPanel forkId={fork.id} />
+      <FaucetPanel forkId={fork.id} symbol={chainSymbol(fork.chainId ?? DEFAULT_CHAIN_ID)} />
       <SnapshotsPanel forkId={fork.id} onReverted={onRefresh} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-row">

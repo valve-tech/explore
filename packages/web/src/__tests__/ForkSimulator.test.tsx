@@ -210,6 +210,7 @@ describe("ForkSimulator presentational pieces", () => {
   it("BalanceChangesTable renders positive and negative deltas", () => {
     render(
       <BalanceChangesTable
+        symbol="ETH"
         changes={[
           { address: SENDER, before: "10.0", after: "9.0", delta: "-1.0" },
           { address: WPLS, before: "0.0", after: "1.0", delta: "1.0" },
@@ -323,4 +324,15 @@ describe("ForkSimulator presentational pieces", () => {
     expect(screen.queryByRole("button", { name: /View Contract/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Debug This Tx/ })).not.toBeInTheDocument();
   });
+});
+
+it("BalanceChangesTable names its chain's asset and never shows a tiny balance as zero", () => {
+  render(
+    <BalanceChangesTable
+      symbol="ETH"
+      changes={[{ address: WPLS, before: "0", after: "0.000000000000000001", delta: "+0.000000000000000001" }]}
+    />,
+  );
+  expect(screen.getByText("Before (ETH)")).toBeInTheDocument();
+  expect(screen.getByText("0.000000000000000001")).toBeInTheDocument();
 });

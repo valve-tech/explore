@@ -1,4 +1,6 @@
 import { FormField, ModeButton } from "./primitives";
+import { useActiveChainId } from "../../lib/activeChain";
+import { chainSymbol } from "../../lib/chains";
 
 export type InputMode = "hash" | "manual";
 
@@ -36,6 +38,7 @@ export function InputCard({
   loading,
   onSimulate,
 }: Props) {
+  const symbol = chainSymbol(useActiveChainId());
   return (
     <div
       className="rounded-lg bs p-2 sm:p-4 theme-card-bg"
@@ -95,7 +98,7 @@ export function InputCard({
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-row">
             <FormField
-              label="Value (PLS)"
+              label={`Value (${symbol})`}
               value={manual.value}
               onChange={manual.setValue}
               placeholder="0"

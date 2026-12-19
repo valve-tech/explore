@@ -3,7 +3,9 @@
 - Address transactions on a phone: 136px a row, from about 380px. DataTable takes an optional `compactRow`; without it a phone still gets the labelled list. Story: Explorer/Address/TxTable/Phone Cards.
 - Icons: packages/web/scripts/used-icons.ts bundles every `heroicons:` name found in src (about 10 KB compressed). A name the set lacks fails the build. A name built at run time would not be found, so write names whole. A new icon needs a dev server restart to come from the bundle.
 - formatGwei shows a non-zero fee in full when the digit cap would round it to 0.
-- A zero balance change is grey. Open: a gain under 0.000001 still reads "+0", and the balance headers say PLS on every chain.
+- A zero balance change is grey in StateDiffPanel. That panel is used only by its story and tests; the app shows BalanceChangesTable (ForkSimulator/DiffTables.tsx). Open: delete StateDiffPanel or use it.
+- formatCappedAmount shows a non-zero amount in full when the digit cap would round it to 0. Both balance tables use it.
+- Every form and balance table names its chain's native asset. Build Tx also posted to /api/simulate/fork with no chain, so it always simulated on PulseChain; it now sends the active chain.
 
 ## 2026-12-19 Monitor no longer loses matched alerts
 

@@ -106,6 +106,19 @@ export function parseAmountToBase(
 }
 
 /**
+ * An amount capped for reading, except that a real amount never reads as zero:
+ * one the cap would round away shows in full.
+ */
+export function formatCappedAmount(
+  raw: bigint,
+  decimals: number,
+  maxFractionDigits: number,
+): string {
+  const capped = formatAmountDisplay(raw, decimals, { maxFractionDigits });
+  return raw !== 0n && /^-?0$/.test(capped) ? formatAmountDisplay(raw, decimals) : capped;
+}
+
+/**
  * Exact wei → gwei display (decimals 9): scale + group + cap, no `Number()`.
  * Returns null on null/garbage input so callers can render a placeholder.
  */
@@ -115,10 +128,7 @@ export function formatGwei(
 ): string | null {
   if (wei == null) return null;
   try {
-    const value = BigInt(wei);
-    const capped = formatAmountDisplay(value, 9, { maxFractionDigits });
-    // A real fee must not read as zero, so one that rounds away shows in full.
-    return capped === "0" && value !== 0n ? formatAmountDisplay(value, 9) : capped;
+    return formatCappedAmount(BigInt(wei), 9, maxFractionDigits);
   } catch {
     return null;
   }
