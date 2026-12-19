@@ -45,7 +45,7 @@ export function SectionFallback({
         {placeholderRows > 0 && (
           <div className="flex flex-col gap-px p-2 sm:p-4 pt-0 sm:pt-0" aria-hidden>
             {Array.from({ length: placeholderRows }, (_, i) => (
-              <Skeleton key={i} className="h-60 sm:h-14" />
+              <Skeleton key={i} className="h-36 sm:h-14" />
             ))}
           </div>
         )}

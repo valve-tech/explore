@@ -37,7 +37,7 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
       primary: true,
       cell: (tx) => (
         <LinkButton target={{ type: "tx", value: tx.hash }} onNavigate={onNavigate}>
-          <MiddleTruncate value={tx.hash} copyable={false} className="font-mono text-xs theme-accent" />
+          <MiddleTruncate value={tx.hash} copyable={false} phone="clip" className="font-mono text-xs theme-accent" />
         </LinkButton>
       ),
     },
@@ -71,7 +71,7 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
       header: "From",
       cell: (tx) => (
         <LinkButton target={{ type: "address", value: tx.from }} onNavigate={onNavigate}>
-          <MiddleTruncate value={tx.from} copyable={false} className="font-mono text-xs theme-accent" />
+          <MiddleTruncate value={tx.from} copyable={false} phone="clip" className="font-mono text-xs theme-accent" />
         </LinkButton>
       ),
     },
@@ -83,14 +83,7 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
     {
       key: "method",
       header: "Method",
-      cell: (tx) =>
-        tx.functionName ? (
-          <MethodCell tx={tx} />
-        ) : (
-          <span className="text-[10px] px-1.5 py-0.5 rounded theme-success-bg theme-success">
-            Transfer
-          </span>
-        ),
+      cell: (tx) => <MethodCell tx={tx} />,
     },
     {
       key: "value",
@@ -132,13 +125,59 @@ export function TxTable({ txs, ownerAddress, onNavigate }: Props) {
     },
   ];
 
+  const cell = (key: string, tx: AddressTransaction) =>
+    columns.find((column) => column.key === key)?.cell(tx);
+
   return (
     <DataTable
       columns={columns}
       rows={txs}
       rowKey={(tx, i) => `${tx.hash}-${i}`}
       emptyLabel="No transactions"
+      compactRow={(tx) => <CompactRow tx={tx} cell={cell} />}
     />
+  );
+}
+
+/**
+ * One transaction on a phone: five fixed lines, so every row has the same
+ * height whatever its values. It draws the table's own cells, and the status
+ * mark takes space only when there is one.
+ */
+function CompactRow({
+  tx,
+  cell,
+}: {
+  tx: AddressTransaction;
+  cell: (key: string, tx: AddressTransaction) => ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-inline h-5 min-w-0">
+        <span className="flex items-center gap-inline min-w-0">
+          {cell("status", tx)}
+          {cell("hash", tx)}
+        </span>
+        <span className="shrink-0">{cell("age", tx)}</span>
+      </div>
+      <div className="flex items-center justify-between gap-row h-5 min-w-0">
+        <span className="flex-1 min-w-0">{cell("method", tx)}</span>
+        <span className="shrink-0">{cell("value", tx)}</span>
+      </div>
+      <div className="flex items-center gap-inline h-5 min-w-0">
+        {cell("from", tx)}
+        <Icon icon="heroicons:arrow-right" className="w-3 h-3 shrink-0 theme-text-muted" aria-label="to" />
+        {cell("to", tx)}
+      </div>
+      <div className="flex items-center justify-between gap-inline h-5 min-w-0">
+        <span className="text-xs theme-text-muted">block {cell("block", tx)}</span>
+        {cell("gas", tx)}
+      </div>
+      <div className="flex items-center justify-between gap-inline h-6 min-w-0">
+        {cell("relation", tx) ?? <span />}
+        {cell("actions", tx)}
+      </div>
+    </>
   );
 }
 
@@ -167,18 +206,25 @@ export function statusMark(tx: AddressTransaction, innerReverted: boolean): Reac
 }
 
 /**
- * On a phone the signature wraps whole. From `sm:` up it stays on one line
- * and clips: `w-0 min-w-full` lets it fill the column without widening it. A
- * long signature used to push Value, Gas and Status out of view.
+ * The signature stays on one line and clips: `w-0 min-w-full` lets it fill the
+ * column without widening it. A long signature used to push Value, Gas and
+ * Status out of view.
  */
 function MethodCell({ tx }: { tx: AddressTransaction }) {
+  if (!tx.functionName) {
+    return (
+      <span className="text-[10px] px-1.5 py-0.5 rounded theme-success-bg theme-success">
+        Transfer
+      </span>
+    );
+  }
   const label = methodLabel(tx.functionName);
   const name = (
-    <span className="min-w-0 break-all sm:break-normal sm:truncate">
+    <span className="min-w-0 truncate">
       <MethodName label={label} selector={tx.methodId} candidates={tx.functionCandidates} />
     </span>
   );
-  const fit = "sm:w-0 sm:min-w-full";
+  const fit = "w-0 min-w-full";
   // A guessed name opens its own tooltip, so it does not get a second one.
   const isGuess = (tx.functionCandidates ?? 0) > 1;
   return (
@@ -228,7 +274,7 @@ function ToCell({
     <div className="flex items-center gap-1.5 min-w-0">
       {direction && <DirectionBadge isIn={direction === "in"} />}
       <LinkButton target={{ type: "address", value: tx.to }} onNavigate={onNavigate}>
-        <MiddleTruncate value={tx.to} copyable={false} className="font-mono text-xs theme-accent" />
+        <MiddleTruncate value={tx.to} copyable={false} phone="clip" className="font-mono text-xs theme-accent" />
       </LinkButton>
     </div>
   );

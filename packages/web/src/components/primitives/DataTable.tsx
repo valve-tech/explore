@@ -19,6 +19,11 @@ export interface DataTableProps<T> {
   rowKey: (row: T, index: number) => string | number;
   className?: string;
   emptyLabel?: string;
+  /**
+   * Below sm:, draws a whole row in place of the labelled field list, for a
+   * list that needs a compact layout.
+   */
+  compactRow?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
@@ -27,6 +32,7 @@ export function DataTable<T>({
   rowKey,
   className,
   emptyLabel = "Nothing to show",
+  compactRow,
 }: DataTableProps<T>): ReactElement {
   const isMobile = useIsMobile();
 
@@ -78,6 +84,18 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+    );
+  }
+
+  if (compactRow) {
+    return (
+      <ul>
+        {rows.map((row, i) => (
+          <li key={rowKey(row, i)} className="bs-t-muted p-2 flex flex-col gap-tight">
+            {compactRow(row)}
+          </li>
+        ))}
+      </ul>
     );
   }
 

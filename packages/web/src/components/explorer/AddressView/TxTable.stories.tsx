@@ -64,6 +64,16 @@ export const AwkwardRows: StoryObj = {
   },
 };
 
+/**
+ * The compact phone rows, opened at 375px: the awkward rows above, then the
+ * ordinary ones.
+ */
+export const PhoneCards: StoryObj = {
+  render: () => tab([...AWKWARD_TRANSACTIONS, ...MANY_TRANSACTIONS.slice(12)]),
+  parameters: AwkwardRows.parameters,
+  globals: { viewport: { value: "phone", isRotated: false } },
+};
+
 /** The same rows on Ethereum, where the native symbol differs. */
 export const AwkwardRowsOnEthereum: StoryObj = {
   render: () => tab(AWKWARD_TRANSACTIONS),
