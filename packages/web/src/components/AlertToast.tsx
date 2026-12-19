@@ -46,7 +46,8 @@ export default function AlertToast({ alert, match }: AlertToastProps) {
     right: "1.5rem",
     zIndex: 9999,
     minWidth: "16rem",
-    maxWidth: "22rem",
+    maxWidth: "min(22rem, calc(100vw - 3rem))",
+    overflowWrap: "anywhere",
     backgroundColor: "var(--color-bg-card)",
     boxShadow:
       "0 0 0 1px var(--color-border-default), 0 4px 16px rgba(0,0,0,0.4)",
@@ -61,6 +62,7 @@ export default function AlertToast({ alert, match }: AlertToastProps) {
   const headerStyle: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: "0.5rem",
     marginBottom: "0.25rem",
   };
@@ -77,9 +79,9 @@ export default function AlertToast({ alert, match }: AlertToastProps) {
     fontSize: "0.8125rem",
     fontWeight: 600,
     color: "var(--color-text-primary)",
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
+    // Wide enough to stay beside the dot; the type badge wraps under it.
+    flex: "1 1 8rem",
+    minWidth: 0,
   };
 
   const typeStyle: React.CSSProperties = {
