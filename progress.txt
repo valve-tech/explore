@@ -5,6 +5,18 @@
 - Still open: matchFailedTx swallows a failed receipt read, so a failed_tx alert can be missed. A failed webhook delivery is logged and not retried. Alerts have no owner, and the list returns Telegram bot tokens (production returns 403 for the list).
 - 8 unit tests (explorerTxDecode, gasOracleWire) need a live API on :10100. tests/auth.integration and tests/workspaceSync.integration are run by no script. No workflow runs API or web tests before the image is published. 4 browser tests fail (address-relations, next-steps-rail); probably stale.
 
+## 2026-12-19 Storybook for packages/web (branch worktree-agent-af8bc9401235ed283)
+
+- Run: `npm run storybook --workspace=packages/web` (port 11850), or `npm run build-storybook --workspace=packages/web` (output `packages/web/storybook-static/`, ignored by git and ESLint). In a fresh checkout build the kit first: `npm run build --workspace=packages/sdk`.
+- Storybook 10.6.8 with `@storybook/react-vite`, plus `@iconify-json/heroicons` so icons render with no network. Telemetry is off in `main.ts` and in both scripts.
+- Stories run offline. `.storybook/preview-head.html` sets a Content-Security-Policy that blocks every outside host, and `src/storybook/offline.ts` replaces `fetch`: a story stubs `/api/...` through `parameters.api`, and an unstubbed call answers 501 and logs an error. `parameters.queryData` seeds the TanStack cache, `parameters.route` sets the path (and so the chain).
+- Covered (74 stories, beside each component): every visual primitive; the address transaction table, relation filter, token balances, load progress line, and SectionFallback; the mempool list; the block skeleton and error; the gas widget; the alert toast; the simulation result and state diff panels. States: loading, empty, error, one row, many rows, long values, huge and tiny numbers, missing fields, failed and inner-revert rows, and a tooltip or menu at each screen edge.
+- Not covered: whole pages, the step debugger, a loaded BlockView, and loaded token art (TokenImage shows its fallbacks only, because the image host is blocked).
+- `components/gallery` stays separate. It is the in-app `/ui` route on live data, and its only fixtures are two inline constants.
+- Trap: headless Chromium hides scrollbars. Launch Playwright with `ignoreDefaultArgs: ["--hide-scrollbars"]` to see them in screenshots.
+- Fixed from the stories: dropdown label and menu overflow, empty-state and table-card wrapping, the gas tier readout on a phone, toast overflow, simulation parameter overflow, two error cards with no outline, the missing minus on a balance loss, the emoji token glyph, the entity row's right column, and the invisible Retry button.
+- Left for the owner: tab-row trailing content clipped at 375px; card-in-card outline and empty Status and Role rows on phone transaction cards; mempool "tip 0 / cap 0" for a sub-gwei tip; "Running against PulseChain state" on every chain; CopyableValue overflowing a narrow box; MiddleTruncate clipping with no ellipsis in a box narrower than the value; a zero balance delta drawn red; "0s ago" for a future time.
+
 ## 2026-12-17 Inner-call revert mark on the address tx table (branch worktree-agent-abc2431d88cc97c11)
 
 - A successful row whose trace has a reverted nested call gets an amber exclamation-triangle mark ("Succeeded, but an inner call reverted"). Failed rows keep the red x-circle.
