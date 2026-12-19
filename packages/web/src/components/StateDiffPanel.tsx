@@ -98,7 +98,8 @@ function BalanceChangesSection({ changes }: { changes: BalanceChange[] }) {
               {changes.map((change, i) => {
                 const positive = isDeltaPositive(change.delta);
                 const deltaClass = positive ? "theme-success" : "theme-danger";
-                const deltaPrefix = positive ? "+" : "";
+                // A loss keeps its minus sign, so colour is not the only signal.
+                const deltaPrefix = positive ? "+" : (change.delta.match(/^-/)?.[0] ?? "");
 
                 return (
                   <tr
@@ -183,15 +184,15 @@ function StorageGroup({
     <div className="bs-b-muted last:shadow-none">
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-2 text-left hover:opacity-80 theme-secondary-bg"
+        className="w-full flex items-center justify-between gap-inline px-3 py-2 text-left hover:opacity-80 theme-secondary-bg"
       >
         <Tooltip
-          className="text-xs font-medium theme-mono theme-text"
+          className="min-w-0 [overflow-wrap:anywhere] text-xs font-medium theme-mono theme-text"
           label={address}
         >
           {label}
         </Tooltip>
-        <div className="flex items-center gap-inline">
+        <div className="flex items-center gap-inline shrink-0">
           <span
             className="text-xs px-1.5 py-0.5 rounded theme-accent-bg theme-accent"
           >
