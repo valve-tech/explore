@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { usePopover } from "./usePopover";
 import { Popover, moveFocus } from "./Popover";
+import { menuWantWidth } from "./popoverPlacement";
 
 export interface DropdownOption<T extends string> {
   value: T;
@@ -40,7 +41,11 @@ export function Dropdown<T extends string>({
   className?: string;
   buttonClassName?: string;
 }) {
-  const pop = usePopover<HTMLButtonElement>({ align, wantHeight: options.length * ROW_H + 8 });
+  const pop = usePopover<HTMLButtonElement>({
+    align,
+    wantHeight: options.length * ROW_H + 8,
+    wantWidth: menuWantWidth(options.map((o) => o.label)),
+  });
   const { open, panelRef } = pop;
 
   // Move focus into the list when it opens, onto the selected option.
@@ -56,7 +61,7 @@ export function Dropdown<T extends string>({
   const current = options.find((o) => o.value === value);
 
   return (
-    <div className={`relative inline-block ${className}`}>
+    <div className={`relative inline-block max-w-full ${className}`}>
       <button
         ref={pop.triggerRef}
         type="button"
@@ -64,9 +69,9 @@ export function Dropdown<T extends string>({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={pop.toggle}
-        className={`flex items-center gap-inline px-2.5 py-1.5 text-xs transition-colors theme-input-bg theme-text-secondary bs-in-muted ${buttonClassName}`}
+        className={`flex items-center gap-inline max-w-full px-2.5 py-1.5 text-xs transition-colors theme-input-bg theme-text-secondary bs-in-muted ${buttonClassName}`}
       >
-        <span className="truncate">{current?.label ?? value}</span>
+        <span className="min-w-0 truncate">{current?.label ?? value}</span>
         <Icon
           icon="heroicons:chevron-down"
           className="w-3 h-3 shrink-0 theme-text-muted"
@@ -95,7 +100,7 @@ export function Dropdown<T extends string>({
                 onChange(o.value);
                 pop.close(true);
               }}
-              className={`w-full flex items-center gap-inline px-3 py-1.5 text-xs text-left whitespace-nowrap transition-colors bg-transparent ${selected ? "theme-accent" : "theme-text"}`}
+              className={`w-full flex items-center gap-inline px-3 py-1.5 text-xs text-left [overflow-wrap:anywhere] transition-colors bg-transparent ${selected ? "theme-accent" : "theme-text"}`}
             >
               <Icon
                 icon="heroicons:check"

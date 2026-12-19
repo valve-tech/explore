@@ -48,6 +48,17 @@ export interface PlaceOptions {
   wantWidth?: number;
 }
 
+/**
+ * The width a menu of these labels would like, so a menu near the right edge
+ * lines up with the other trigger edge instead of being squeezed. Estimated
+ * from the longest text label at the menu's 12px type; labels that are not
+ * text do not count.
+ */
+export function menuWantWidth(labels: readonly unknown[]): number | undefined {
+  const longest = Math.max(0, ...labels.map((label) => (typeof label === "string" ? label.length : 0)));
+  return longest === 0 ? undefined : longest * 7 + 44;
+}
+
 export function placePopover(
   anchor: Rect,
   viewport: { width: number; height: number },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_POPOVER_HEIGHT, placePopover, POPOVER_EDGE, POPOVER_GAP } from "../components/primitives/popoverPlacement";
+import { menuWantWidth, MIN_POPOVER_HEIGHT, placePopover, POPOVER_EDGE, POPOVER_GAP } from "../components/primitives/popoverPlacement";
 
 const vp = { width: 1440, height: 900 };
 const rect = (top: number, left = 100, w = 80, h = 30) => ({ top, bottom: top + h, left, right: left + w, width: w });
@@ -65,5 +65,23 @@ describe("placePopover right", () => {
   it("keeps the card inside the viewport vertically", () => {
     const p = placePopover(rect(880, 100, 300), vp, { side: "right", wantHeight: 110 });
     expect(p.top! + 110).toBeLessThanOrEqual(900 - POPOVER_EDGE);
+  });
+});
+
+describe("menuWantWidth", () => {
+  it("grows with the longest text label", () => {
+    expect(menuWantWidth(["a", "abcdefghij"])).toBe(10 * 7 + 44);
+  });
+  it("asks for nothing when no label is text", () => {
+    expect(menuWantWidth([])).toBeUndefined();
+    expect(menuWantWidth([{ node: true }, ""])).toBeUndefined();
+  });
+  it("moves a left-aligned menu to the other edge near the right side", () => {
+    const anchor = { top: 10, bottom: 38, left: 1366, right: 1436, width: 70 };
+    const viewport = { width: 1440, height: 900 };
+    expect(placePopover(anchor, viewport, { align: "left" }).maxWidth).toBe(70);
+    const placed = placePopover(anchor, viewport, { align: "left", wantWidth: menuWantWidth(["x".repeat(60)]) });
+    expect(placed.right).toBe(4);
+    expect(placed.maxWidth).toBe(1432);
   });
 });
