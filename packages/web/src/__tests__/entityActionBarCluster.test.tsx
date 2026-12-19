@@ -35,7 +35,13 @@ describe("<EntityActionBar />", () => {
     expect(screen.getByText("Debug")).toBeInTheDocument();
     expect(screen.getByText("Fork from here")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Debug"));
-    expect(navigate).toHaveBeenCalledWith(`/debugger/${TX}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}`);
+  });
+
+  it("keeps the tools on the chain of the page", () => {
+    renderWithProviders(<EntityActionBar kind="tx" value={TX} />, { initialEntries: [`/eip155/1/tx/${TX}`] });
+    fireEvent.click(screen.getByText("Fork from here"));
+    expect(navigate).toHaveBeenCalledWith(`/eip155/1/fork?fromTx=${TX}`);
   });
 
   it("adds the storage-layout action for a tx with a contractAddress", () => {
@@ -43,13 +49,13 @@ describe("<EntityActionBar />", () => {
       <EntityActionBar kind="tx" value={TX} contractAddress={WPLS} />,
     );
     fireEvent.click(screen.getByText("Storage layout"));
-    expect(navigate).toHaveBeenCalledWith(`/storage?address=${WPLS}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/storage?address=${WPLS}`);
   });
 
   it("renders the address action set with Simulate call", () => {
     renderWithProviders(<EntityActionBar kind="address" value={WPLS} />);
     fireEvent.click(screen.getByText("Simulate call"));
-    expect(navigate).toHaveBeenCalledWith(`/simulate?to=${WPLS}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/simulate?to=${WPLS}`);
   });
 
   it("uses the contract explorer path for kind=contract", () => {
@@ -77,7 +83,7 @@ describe("<EntityActionBar />", () => {
     );
     const debug = screen.getByRole("button", { name: "Debug" });
     fireEvent.click(debug);
-    expect(navigate).toHaveBeenCalledWith(`/debugger/${TX}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}`);
     // CopyButton present with the tx-specific title
     expect(
       screen.getByRole("button", { name: "Copy tx hash" }),

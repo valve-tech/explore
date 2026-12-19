@@ -40,7 +40,7 @@ describe("<TxRowActions />", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Debug this transaction" }),
     );
-    expect(mockNavigate).toHaveBeenCalledWith(`/debugger/${HASH}`);
+    expect(mockNavigate).toHaveBeenCalledWith(`/eip155/369/debugger/${HASH}`);
   });
 
   it("navigates to a fork seeded from the tx", () => {
@@ -50,7 +50,7 @@ describe("<TxRowActions />", () => {
         name: "Simulate a fork from this transaction",
       }),
     );
-    expect(mockNavigate).toHaveBeenCalledWith(`/fork?fromTx=${HASH}`);
+    expect(mockNavigate).toHaveBeenCalledWith(`/eip155/369/fork?fromTx=${HASH}`);
   });
 
   it("opens the overflow menu and copies the tx hash", () => {
@@ -79,7 +79,7 @@ describe("<TxRowActions />", () => {
     expect(storage).not.toBeDisabled();
     fireEvent.click(storage!);
     expect(mockNavigate).toHaveBeenCalledWith(
-      `/storage?address=${CONTRACT}`,
+      `/eip155/369/storage?address=${CONTRACT}`,
     );
   });
 

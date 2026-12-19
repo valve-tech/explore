@@ -21,6 +21,8 @@ describe("on Ethereum", () => {
   it("asks for values in ETH", () => {
     renderWithProviders(<SimulationForm onResult={noop} onLoading={noop} onError={noop} />, ETHEREUM);
     expect(screen.getByText("Value (ETH)")).toBeInTheDocument();
+    expect(screen.getByText("ETH")).toBeInTheDocument();
+    expect(screen.queryByText("PLS")).toBeNull();
   });
 
   it("asks for bundle values in ETH", () => {

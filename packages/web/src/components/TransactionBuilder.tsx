@@ -14,6 +14,8 @@ import { plsToWei } from "./TransactionBuilder/value";
 import { useActiveChainId } from "../lib/activeChain";
 import { chainSymbol } from "../lib/chains";
 import { scoped } from "../api/chainScope";
+import { toolPath } from "../lib/scanRoutes";
+import { visitorError } from "../lib/visitorError";
 
 export default function TransactionBuilder() {
   const navigate = useNavigate();
@@ -289,7 +291,7 @@ export default function TransactionBuilder() {
                 {error && (
                   <div className="p-3 theme-danger-bg theme-danger">
                     <p className="text-xs font-semibold">Error</p>
-                    <p className="text-xs mt-1">{error}</p>
+                    <p className="text-xs mt-1">{visitorError(error, "Simulations are")}</p>
                   </div>
                 )}
 
@@ -329,7 +331,7 @@ export default function TransactionBuilder() {
 
                     {result.result.txHash && (
                       <button
-                        onClick={() => navigate(`/debugger/${result.result!.txHash}`)}
+                        onClick={() => navigate(toolPath(chainId, `/debugger/${result.result!.txHash}`))}
                         className="text-xs px-3 py-1.5 font-medium theme-accent-solid text-white"
                       >
                         Debug This Transaction

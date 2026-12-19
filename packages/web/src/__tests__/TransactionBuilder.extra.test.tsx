@@ -156,7 +156,7 @@ describe("<TransactionBuilder /> — extra branches", () => {
     expect(screen.getByText(/1 balance change/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Debug This Transaction/ }));
-    expect(navigate).toHaveBeenCalledWith(`/debugger/${txHash}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${txHash}`);
   });
 
   it("renders a REVERTED result with the revert reason", async () => {

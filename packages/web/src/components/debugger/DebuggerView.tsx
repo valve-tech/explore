@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { scanPath, toolPath } from "../../lib/scanRoutes";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -118,9 +119,9 @@ export default function DebuggerView() {
         tab === "debugger"
           ? `/debugger/${validUrlHash}`
           : `/debugger/${validUrlHash}/${tab}`;
-      navigate(path, { replace: true });
+      navigate(toolPath(chainId, path), { replace: true });
     },
-    [validUrlHash, navigate],
+    [validUrlHash, chainId, navigate],
   );
 
   // A shared/bookmarked /debugger/0xabc carries no ?chainid, so it would resolve
@@ -156,7 +157,8 @@ export default function DebuggerView() {
     queryKey: ["debugger-trace", validUrlHash, cacheScope, chainId],
     queryFn: () => fetchDebuggerData(validUrlHash!, chainId),
     enabled: !!validUrlHash && contextSettled,
-    staleTime: pending ? 0 : Infinity,
+    // A failure is worth asking again on the next visit; a mined trace is not.
+    staleTime: (q) => (pending || q.state.data?.error ? 0 : Infinity),
     gcTime: pending ? 0 : Infinity,
   });
 
@@ -223,7 +225,11 @@ export default function DebuggerView() {
       {loading && <LoadingPanel />}
 
       {!loading && error && !hasResult && (
-        <ErrorPanel error={error} debugAvailable={debugAvailable} />
+        <ErrorPanel
+          error={error}
+          debugAvailable={debugAvailable}
+          transactionPath={validUrlHash && scanPath("tx", validUrlHash, chainId)}
+        />
       )}
 
       {!loading && hasResult && (

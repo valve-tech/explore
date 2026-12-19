@@ -9,7 +9,7 @@ import { useEffect, type Ref } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { copyToClipboard } from "../../lib/clipboard";
-import { scanPath } from "../../lib/scanRoutes";
+import { scanPath, toolPath } from "../../lib/scanRoutes";
 import { useActiveChainId } from "../../lib/activeChain";
 import { Tooltip } from "../primitives/Tooltip";
 import { usePopover } from "../primitives/usePopover";
@@ -34,6 +34,7 @@ export default function TxRowActions({
   // cannot clip it, and it opens upward on the last rows.
   const menu = usePopover<HTMLButtonElement>({ align: "right", wantHeight: 3 * 34 + 8, wantWidth: 200 });
   const navigate = useNavigate();
+  const chainId = useActiveChainId();
 
   const handle = (e: React.MouseEvent, fn: () => void) => {
     e.stopPropagation();
@@ -64,14 +65,14 @@ export default function TxRowActions({
         title="Debug this transaction"
         icon="heroicons:bug-ant"
         compact={compact}
-        onClick={(e) => handle(e, () => goto(`/debugger/${hash}`))}
+        onClick={(e) => handle(e, () => goto(toolPath(chainId, `/debugger/${hash}`)))}
       />
       <ActionIcon
         title="Simulate a fork from this transaction"
         icon="heroicons:arrows-right-left"
         compact={compact}
         onClick={(e) =>
-          handle(e, () => goto(`/fork?fromTx=${hash}`))
+          handle(e, () => goto(toolPath(chainId, `/fork?fromTx=${hash}`)))
         }
       />
       <ActionIcon
@@ -196,7 +197,7 @@ function ActionMenu({
       icon: "heroicons:rectangle-stack",
       enabled: Boolean(contractAddress),
       onClick: () => {
-        if (contractAddress) goto(`/storage?address=${contractAddress}`);
+        if (contractAddress) goto(toolPath(chainId, `/storage?address=${contractAddress}`));
         onClose();
       },
     },

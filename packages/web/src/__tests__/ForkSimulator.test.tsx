@@ -132,7 +132,7 @@ describe("ForkSimulator", () => {
     fireEvent.click(await screen.findByRole("button", { name: /View Contract/ }));
     expect(navigate).toHaveBeenCalledWith(`/token/${WPLS}`);
     fireEvent.click(screen.getByRole("button", { name: /Debug This Tx/ }));
-    expect(navigate).toHaveBeenCalledWith(`/debugger/${TX_HASH}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX_HASH}`);
   });
 
   it("manual mode: posts from/to/value/data and shows the no-state-changes panel", async () => {

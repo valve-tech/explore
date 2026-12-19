@@ -81,6 +81,8 @@ export interface TransactionDetails {
     output?: string;
     errCode: string;
     isError: string;
+    /** Decoded revert reason, when the call failed and gave one. */
+    revertReason?: string | null;
     /**
      * How deep the call sits under the transaction — 1 for a direct call.
      * The rows stay flat and in execution order, so depth is what rebuilds
@@ -102,6 +104,8 @@ export interface TransactionDetails {
    * "available" so an old cache never renders a phantom failure.
    */
   internalTransactionsAvailable?: boolean;
+  /** Why the transaction itself failed, when the trace gave a reason. */
+  revertReason?: string | null;
   tokenTransfers: {
     from: string;
     to: string;

@@ -8,6 +8,8 @@ import { bestMatchSignature } from "./callTreeHelpers";
 import { CALL_TYPE_BORDER } from "./theme";
 import { TreeNode, isRowExpanded, type TreeShared } from "./TreeNode";
 import { nodeKey, type ExecNode } from "./executionScopes";
+import { getActiveChainId } from "../../../lib/activeChain";
+import { chainSymbol } from "../../../lib/chains";
 
 // Short, uppercase call-type tag shown inline on each row (Tenderly-style),
 // colored by the call kind. Keeps the tree scannable without a hover tooltip.
@@ -112,7 +114,9 @@ export function CallFrameRow({
   const typeTag = CALL_TYPE_TAG[frame.type];
   const gas = formatGas(frame.gasUsed);
 
-  // Parse value from hex wei to PLS
+  const symbol = chainSymbol(getActiveChainId());
+
+  // Parse value from hex wei to the native asset
   const valuePLS = (() => {
     if (!frame.value || frame.value === "0x0" || frame.value === "0") return null;
     try {
@@ -250,7 +254,7 @@ export function CallFrameRow({
 
         {valuePLS && (
           <span className="flex-shrink-0 theme-warning">
-            {valuePLS} PLS
+            {valuePLS} {symbol}
           </span>
         )}
 

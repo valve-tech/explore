@@ -36,3 +36,17 @@ export function scanPath(kind: ScanKind, value: string, chainId?: number): strin
   // path rather than a route that resolves to nothing.
   return chainId === undefined ? bare : `${chainRoutePrefix(chainId)}${bare}`;
 }
+
+/**
+ * A tool route, kept on the chain the reader is already looking at.
+ *
+ * `scanPath` only knows the entity routes (tx/block/address/contract), so
+ * the tool pages need the prefix applied directly. Without it these links
+ * drop chain scope: from a page at `/eip155/1/tx/…`, a bare `/simulate`
+ * collapses to the default chain, so the reader silently changes chain by
+ * following a suggestion. An unregistered chain yields an empty prefix and
+ * the bare path, which is the existing convention.
+ */
+export function toolPath(chainId: number, path: string): string {
+  return `${chainRoutePrefix(chainId)}${path}`;
+}

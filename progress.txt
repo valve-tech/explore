@@ -1,3 +1,11 @@
+## 2026-12-19 Five bugs from an outside-visitor test of production
+
+- Event decode: viem lists indexed arguments first, so pairing by position shifted every event whose indexed input is not first (Uniswap V2 Swap). decodeLogs now reads by name, and returns null for a log it cannot decode. Before that, one undecodable log gave every later event the wrong address and log index.
+- Revert reason: `/api/tx/:hash` returns `revertReason` for the transaction and for each failed call. Custom errors show only their selector, because no ABI is looked up for them.
+- explore.valve.city refuses /api/simulate, /api/debug, /api/alerts, and /api/testnets to EVERYONE, at the web server in the valve repository. No sign-in or key opens them, so the app must not say one does. lib/visitorError.ts words it, keyed on the refusal text.
+- Tool links (debugger, fork, storage, simulate) carry the chain through toolPath in lib/scanRoutes.ts. Open: the command palette's storage link still has no chain.
+- To run the 8 API tests that need a server: start the API with PULSECHAIN_RPC_URL=https://rpc.pulsechain.com and ETH_RPC_URL=https://ethereum-rpc.publicnode.com. The key in the local environment file answers 401. The public PulseChain node has no tracing.
+
 ## 2026-12-19 Compact phone rows, bundled icons
 
 - Address transactions on a phone: 136px a row, from about 380px. DataTable takes an optional `compactRow`; without it a phone still gets the labelled list. Story: Explorer/Address/TxTable/Phone Cards.

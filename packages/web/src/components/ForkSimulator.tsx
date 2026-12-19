@@ -24,6 +24,7 @@ import {
   StateDiffUnavailablePanel,
 } from "./ForkSimulator/Panels";
 import { chainSymbol } from "../lib/chains";
+import { toolPath } from "../lib/scanRoutes";
 
 function plsToWeiHex(plsValue: string): string | undefined {
   const wei = parseAmountToBase(plsValue, 18); // exact, no float
@@ -146,7 +147,7 @@ export default function ForkSimulator() {
           <StatusSummary
             result={result}
             onViewContract={(address) => navigate(scanPath("contract", address))}
-            onDebug={(hash) => navigate(`/debugger/${hash}`)}
+            onDebug={(hash) => navigate(toolPath(resultChainId, `/debugger/${hash}`))}
           />
 
           {result.revertReason && <RevertReasonBlock reason={result.revertReason} />}

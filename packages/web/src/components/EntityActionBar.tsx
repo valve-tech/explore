@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { Tooltip } from "./primitives/Tooltip";
 import { CopyButton } from "./primitives/CopyButton";
-import { scanPath } from "../lib/scanRoutes";
+import { scanPath, toolPath } from "../lib/scanRoutes";
 import { useActiveChainId } from "../lib/activeChain";
 
 export type EntityKind = "tx" | "address" | "contract";
@@ -42,8 +42,8 @@ function actionsFor(
 ): Action[] {
   if (kind === "tx") {
     const list: Action[] = [
-      { id: "debug", label: "Debug", icon: "heroicons:bug-ant", href: `/debugger/${value}`, primary: true },
-      { id: "fork", label: "Fork from here", icon: "heroicons:arrows-right-left", href: `/fork?fromTx=${value}` },
+      { id: "debug", label: "Debug", icon: "heroicons:bug-ant", href: toolPath(chainId, `/debugger/${value}`), primary: true },
+      { id: "fork", label: "Fork from here", icon: "heroicons:arrows-right-left", href: toolPath(chainId, `/fork?fromTx=${value}`) },
       { id: "explorer", label: "Open in Explorer", icon: "heroicons:magnifying-glass", href: scanPath("tx", value, chainId) },
     ];
     if (contractAddress) {
@@ -51,7 +51,7 @@ function actionsFor(
         id: "storage",
         label: "Storage layout",
         icon: "heroicons:rectangle-stack",
-        href: `/storage?address=${contractAddress}`,
+        href: toolPath(chainId, `/storage?address=${contractAddress}`),
       });
     }
     return list;
@@ -59,9 +59,9 @@ function actionsFor(
   // address + contract share the address jump set
   return [
     { id: "explorer", label: "Open in Explorer", icon: "heroicons:magnifying-glass", href: scanPath(kind === "contract" ? "contract" : "address", value, chainId), primary: true },
-    { id: "simulate", label: "Simulate call", icon: "heroicons:play-circle", href: `/simulate?to=${value}` },
-    { id: "storage", label: "Storage layout", icon: "heroicons:rectangle-stack", href: `/storage?address=${value}` },
-    { id: "debugger", label: "Debugger", icon: "heroicons:bug-ant", href: `/debugger` },
+    { id: "simulate", label: "Simulate call", icon: "heroicons:play-circle", href: toolPath(chainId, `/simulate?to=${value}`) },
+    { id: "storage", label: "Storage layout", icon: "heroicons:rectangle-stack", href: toolPath(chainId, `/storage?address=${value}`) },
+    { id: "debugger", label: "Debugger", icon: "heroicons:bug-ant", href: toolPath(chainId, `/debugger`) },
   ];
 }
 

@@ -1,5 +1,6 @@
 import { Icon } from "@iconify/react";
 import type { SimulationResult } from "../../types";
+import { visitorError } from "../../lib/visitorError";
 
 export function LoadingPanel({ count }: { count: number }) {
   return (
@@ -34,7 +35,7 @@ export function ErrorPanel({ message }: { message: string }) {
           <p
             className="text-sm break-all theme-mono theme-text-secondary"
           >
-            {message}
+            {visitorError(message, "Simulations are")}
           </p>
         </div>
       </div>

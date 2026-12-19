@@ -176,6 +176,23 @@ describe("DebuggerView/ErrorPanel", () => {
   });
 });
 
+describe("DebuggerView/ErrorPanel on a site that keeps the debugger closed", () => {
+  it("tells a visitor so, links to the transaction, and gives no server setup steps", () => {
+    render(
+      <MemoryRouter>
+        <ErrorPanel
+          error="this feature is unavailable on this deployment"
+          debugAvailable={false}
+          transactionPath="/eip155/1/tx/0xabc"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/turned off on this public site/)).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/eip155/1/tx/0xabc");
+    expect(screen.queryByText(/DEBUG_RPC_URL/)).not.toBeInTheDocument();
+  });
+});
+
 describe("DebuggerView/LoadingPanel + NoDataPanel", () => {
   it("renders the loading copy", () => {
     render(<LoadingPanel />);

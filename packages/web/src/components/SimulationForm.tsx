@@ -158,7 +158,7 @@ export default function SimulationForm({
             <span
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium theme-text-muted"
             >
-              PLS
+              {chainSymbol(chainId)}
             </span>
           </div>
           {(() => {

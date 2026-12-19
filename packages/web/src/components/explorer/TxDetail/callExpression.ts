@@ -29,6 +29,7 @@ export interface CallFacts {
   output?: string;
   isError: string;
   errCode: string;
+  revertReason?: string | null;
   methodId?: string;
   methodSignature?: string | null;
   methodCandidates?: number;
@@ -129,6 +130,6 @@ export function toCallExpression(
     valueModifier: valueModifier(call.value, call.valuePLS, symbol),
     returns: returns?.display ?? null,
     returnsFull: returns?.full ?? null,
-    error: call.isError === "1" ? call.errCode || "reverted" : null,
+    error: call.isError === "1" ? call.revertReason || call.errCode || "reverted" : null,
   };
 }

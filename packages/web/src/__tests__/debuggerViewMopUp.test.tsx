@@ -73,6 +73,7 @@ function renderAt(path: string) {
           <Route path="/debugger" element={<DebuggerView />} />
           <Route path="/debugger/:txHash" element={<DebuggerView />} />
           <Route path="/debugger/:txHash/:tab" element={<DebuggerView />} />
+          <Route path="/eip155/:ref/debugger/:txHash/:tab?" element={<DebuggerView />} />
         </Routes>
       </QueryClientProvider>
     </MemoryRouter>,

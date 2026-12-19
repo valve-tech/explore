@@ -4,6 +4,7 @@ import {
   flattenInternalCalls,
   type InternalTransactionView,
 } from "./internalTransactions/transforms.js";
+import { revertReasonOf } from "./internalTransactions/revertReason.js";
 import {
   attachSignatures,
   type InternalTransactionWithSignature,
@@ -18,6 +19,11 @@ export interface InternalTransactionsResult {
    * fact about the chain when this is true.
    */
   available: boolean;
+  /**
+   * Why the transaction itself failed. The root call is not a row in
+   * `transactions`, so its reason travels here.
+   */
+  revertReason: string | null;
 }
 
 /**
@@ -42,7 +48,7 @@ export function isTraceUnavailable(
 }
 
 function unavailable(): InternalTransactionsResult {
-  return { transactions: [], available: false };
+  return { transactions: [], available: false, revertReason: null };
 }
 
 /**
@@ -81,7 +87,11 @@ export async function getInternalTransactions(
     // Selector source unreachable — rows keep their raw selector.
   }
 
-  return { transactions: attachSignatures(rows, summaries), available: true };
+  return {
+    transactions: attachSignatures(rows, summaries),
+    available: true,
+    revertReason: revertReasonOf(root),
+  };
 }
 
 /** The distinct 4-byte selectors a set of calls uses. */

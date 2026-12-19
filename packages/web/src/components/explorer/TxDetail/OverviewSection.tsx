@@ -37,6 +37,11 @@ export function OverviewSection({
         </InfoRow>
         <InfoRow label="Status">
           <StatusBadge success={tx.status === "success"} pending={isPending} />
+          {tx.revertReason && (
+            <span className="ml-2 text-xs font-mono break-words theme-danger">
+              {tx.revertReason}
+            </span>
+          )}
         </InfoRow>
         <InfoRow label="Block">
           {isPending ? (

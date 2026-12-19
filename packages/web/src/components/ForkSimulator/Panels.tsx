@@ -1,3 +1,5 @@
+import { visitorError } from "../../lib/visitorError";
+
 export function LoadingPanel() {
   return (
     <div
@@ -35,7 +37,7 @@ export function ErrorPanel({ message }: { message: string }) {
       <p
         className="text-sm mt-1 theme-text"
       >
-        {message}
+        {visitorError(message, "Simulations are")}
       </p>
     </div>
   );

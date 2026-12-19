@@ -1,5 +1,6 @@
 import { formatEther } from "viem";
 import type { CallFrame } from "../../tracer.js";
+import { revertReasonOf } from "./revertReason.js";
 
 /**
  * Pure flattening of a debug_traceTransaction call tree into the
@@ -26,6 +27,8 @@ export interface InternalTransactionView {
   output: string;
   errCode: string;
   isError: string;
+  /** Decoded revert reason. Null when the call succeeded or gave none. */
+  revertReason: string | null;
   /**
    * How deep this call sits under the transaction. A direct call from the
    * top-level transaction is 1; a call it makes in turn is 2.
@@ -61,6 +64,7 @@ function mapFrame(frame: CallFrame, depth: number): InternalTransactionView {
     output: frame.output ?? "0x",
     errCode: frame.error ?? "",
     isError: frame.error ? "1" : "0",
+    revertReason: revertReasonOf(frame),
     depth,
   };
 }

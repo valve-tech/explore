@@ -1,28 +1,12 @@
-import { scanPath } from "../../../lib/scanRoutes";
-import { chainRoutePrefix } from "../../../lib/chainScope";
-
-/**
- * A tool route, kept on the chain the reader is already looking at.
- *
- * `scanPath` only knows the entity routes (tx/block/address/contract), so
- * the tool pages need the prefix applied directly. Without it these links
- * drop chain scope: from a page at `/eip155/1/tx/…`, a bare `/simulate`
- * collapses to the default chain, so the reader silently changes chain by
- * following a suggestion. An unregistered chain yields an empty prefix and
- * the bare path, which is the existing convention.
- */
-function toolPath(chainId: number, path: string): string {
-  return `${chainRoutePrefix(chainId)}${path}`;
-}
+import { scanPath, toolPath } from "../../../lib/scanRoutes";
 
 /**
  * Adaptive "next steps" rail — domain logic.
  *
  * Ported from `components/drafts/JourneyDraft.tsx`'s `nextStepsFor()`. The
- * mockup's branches were a hypothesis, not gospel: real transaction data
- * (`TransactionDetails`, from `api/explorer.ts`) has no revert-reason
- * string, so a `TRANSFER_FROM_FAILED`-style branch can't be driven by
- * matching that text. It IS still derivable from a real signal already on
+ * mockup's branches were a hypothesis, not gospel: the revert reason is free
+ * text and often absent, so a `TRANSFER_FROM_FAILED`-style branch is not
+ * driven by matching it. It IS still derivable from a real signal already on
  * the page: a failed internal call whose input starts with the
  * `transferFrom(address,address,uint256)` selector. Branches that need
  * data the page doesn't already have (a decoded state diff for a mined tx,

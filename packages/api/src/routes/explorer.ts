@@ -68,7 +68,7 @@ const ENRICHMENT_TIMEOUT_MS = 10_000;
 function internalTransactionsOrUnavailable(
   hash: string,
 ): Promise<InternalTransactionsResult> {
-  const unavailable = { transactions: [], available: false };
+  const unavailable = { transactions: [], available: false, revertReason: null };
   return withTimeout(
     getInternalTransactions(hash).catch(() => unavailable),
     ENRICHMENT_TIMEOUT_MS,
@@ -133,6 +133,7 @@ router.get(
         ...details,
         internalTransactions: internalTxs.transactions,
         internalTransactionsAvailable: internalTxs.available,
+        revertReason: internalTxs.revertReason,
         tokenTransfers: tokenTransfers.transfers,
         tokenTransfersAvailable: tokenTransfers.available,
       },
@@ -239,6 +240,7 @@ router.post(
         ...details,
         internalTransactions: internalTxs.transactions,
         internalTransactionsAvailable: internalTxs.available,
+        revertReason: internalTxs.revertReason,
         tokenTransfers: tokenTransfers.transfers,
         tokenTransfersAvailable: tokenTransfers.available,
       },

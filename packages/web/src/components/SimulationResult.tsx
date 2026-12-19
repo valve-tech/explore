@@ -3,6 +3,7 @@ import type { SimulationResult } from "../types";
 import { useActiveChainId } from "../lib/activeChain";
 import { chainById } from "../lib/chains";
 import { StatusBadge } from "./primitives/StatusBadge";
+import { visitorError } from "../lib/visitorError";
 
 interface SimulationResultPanelProps {
   result: SimulationResult | null;
@@ -86,7 +87,7 @@ function ErrorState({ message }: { message: string }) {
           <p
             className="text-sm break-all theme-mono theme-text-secondary"
           >
-            {message}
+            {visitorError(message, "Simulations are")}
           </p>
         </div>
       </div>
