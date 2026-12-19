@@ -74,7 +74,7 @@ export function SectionFallback({
               // Two sections can fail at once, so name the target for a screen
               // reader (and for a test) while the visible copy stays short.
               aria-label={`Retry ${label}`}
-              className="mt-3 text-xs font-medium px-3 py-1.5 rounded cursor-pointer theme-secondary-bg theme-text"
+              className="mt-3 text-xs font-medium px-3 py-1.5 rounded cursor-pointer bs theme-secondary-bg theme-text"
             >
               Retry
             </button>
