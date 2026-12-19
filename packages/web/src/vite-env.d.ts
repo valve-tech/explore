@@ -10,3 +10,10 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Built by scripts/used-icons.ts: the icons the app's source names. */
+declare module "virtual:used-icons" {
+  import type { IconifyJSON } from "@iconify/types";
+  const icons: IconifyJSON;
+  export default icons;
+}

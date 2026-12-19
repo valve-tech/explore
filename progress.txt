@@ -1,3 +1,10 @@
+## 2026-12-19 Compact phone rows, bundled icons
+
+- Address transactions on a phone: 136px a row, from about 380px. DataTable takes an optional `compactRow`; without it a phone still gets the labelled list. Story: Explorer/Address/TxTable/Phone Cards.
+- Icons: packages/web/scripts/used-icons.ts bundles every `heroicons:` name found in src (about 10 KB compressed). A name the set lacks fails the build. A name built at run time would not be found, so write names whole. A new icon needs a dev server restart to come from the bundle.
+- formatGwei shows a non-zero fee in full when the digit cap would round it to 0.
+- A zero balance change is grey. Open: a gain under 0.000001 still reads "+0", and the balance headers say PLS on every chain.
+
 ## 2026-12-19 Monitor no longer loses matched alerts
 
 - Two causes. (1) The cooldown started, then the history write threw: no notification, the block's remaining alerts skipped, retry blocked by the cooldown. The write is now non-fatal. (2) A block or log read that failed was swallowed and the head still advanced, so every alert in that block was lost. The block is now retried on the next poll, up to 3 polls, then matched with what loaded.

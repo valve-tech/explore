@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { usedIcons } from "./scripts/used-icons";
 import { resolveBuildInfo } from "../../scripts/build-info.mjs";
 
 export default defineConfig({
@@ -14,7 +15,7 @@ export default defineConfig({
   define: {
     __BUILD_INFO__: JSON.stringify(resolveBuildInfo()),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), usedIcons()],
   resolve: {
     alias: {
       // The network-health analysis (compute + types) is PURE and is the single

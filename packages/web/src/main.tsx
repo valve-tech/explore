@@ -4,11 +4,16 @@ import { HashRouter } from "react-router-dom";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { WagmiProvider } from "wagmi";
+import { addCollection } from "@iconify/react";
+import icons from "virtual:used-icons";
 import { createIdbPersister } from "./lib/idbPersister";
 import { wagmiConfig } from "./lib/wagmi";
 import App from "./App";
 import { pathToHashUrl } from "./lib/hashRoute";
 import "./index.css";
+
+// Icons ship with the app, so a page asks no outside service for them.
+addCollection(icons);
 
 // wagmi v2 uses module augmentation for chain-id literal narrowing across
 // hooks. Registering the config here means `useChainId()` returns
