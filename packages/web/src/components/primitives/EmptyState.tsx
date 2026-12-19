@@ -19,7 +19,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col items-center text-center px-6 py-10 ${className}`}>
+    <div className={`flex flex-col items-center text-center px-6 py-10 [overflow-wrap:anywhere] ${className}`}>
       <Icon
         icon={icon}
         className="w-7 h-7 theme-text-muted"
