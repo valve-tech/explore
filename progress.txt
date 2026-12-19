@@ -1,3 +1,10 @@
+## 2026-12-19 Monitor no longer loses matched alerts
+
+- Two causes. (1) The cooldown started, then the history write threw: no notification, the block's remaining alerts skipped, retry blocked by the cooldown. The write is now non-fatal. (2) A block or log read that failed was swallowed and the head still advanced, so every alert in that block was lost. The block is now retried on the next poll, up to 3 polls, then matched with what loaded.
+- A failed read of the alerts table never skips a block. The head advances per block, so a later failure does not replay earlier blocks.
+- Still open: matchFailedTx swallows a failed receipt read, so a failed_tx alert can be missed. A failed webhook delivery is logged and not retried. Alerts have no owner, and the list returns Telegram bot tokens (production returns 403 for the list).
+- 8 unit tests (explorerTxDecode, gasOracleWire) need a live API on :10100. tests/auth.integration and tests/workspaceSync.integration are run by no script. No workflow runs API or web tests before the image is published. 4 browser tests fail (address-relations, next-steps-rail); probably stale.
+
 ## 2026-12-17 Inner-call revert mark on the address tx table (branch worktree-agent-abc2431d88cc97c11)
 
 - A successful row whose trace has a reverted nested call gets an amber exclamation-triangle mark ("Succeeded, but an inner call reverted"). Failed rows keep the red x-circle.

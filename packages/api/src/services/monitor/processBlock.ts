@@ -32,13 +32,19 @@ const cooldownMap = new Map<number, number>();
  *
  * The zero-watchers early return (no block fetch at all) is preserved from
  * the single-chain era — a chain with no enabled alerts costs no RPC calls.
+ *
+ * Returns false when the block or its logs did not load and the caller should
+ * try the block again. No alert has been matched at that point, so a retry
+ * cannot notify twice. On the last attempt it matches what it has and returns
+ * true. A failed read of the alerts themselves throws, and is never skipped.
  */
 export async function processBlock(
   blockNumber: bigint,
   chainId: number = DEFAULT_CHAIN_ID,
-): Promise<void> {
+  options: { isLastAttempt?: boolean } = {},
+): Promise<boolean> {
   const alerts = await getEnabledAlerts(chainId);
-  if (alerts.length === 0) return;
+  if (alerts.length === 0) return true;
 
   const client = getRpcClient(chainId);
 
@@ -75,14 +81,17 @@ export async function processBlock(
         `[monitor] chain ${chainId}: failed to fetch logs for block ${blockNumber}:`,
         err,
       );
+      if (!options.isLastAttempt) return false;
     }
 
     await matchAlerts(alerts, txs, logs, blockNumber, chainId);
+    return true;
   } catch (err) {
     console.error(
       `[monitor] chain ${chainId}: error processing block ${blockNumber}:`,
       err,
     );
+    return options.isLastAttempt ?? false;
   }
 }
 
@@ -142,12 +151,17 @@ async function matchAlerts(
 
     if (matchData) {
       cooldownMap.set(alert.id, Date.now());
-      await recordAlertTrigger({
-        alert_id: alert.id,
-        tx_hash: matchData.txHash ?? null,
-        block_number: Number(blockNumber),
-        matched_data: JSON.stringify(matchData),
-      });
+      try {
+        await recordAlertTrigger({
+          alert_id: alert.id,
+          tx_hash: matchData.txHash ?? null,
+          block_number: Number(blockNumber),
+          matched_data: JSON.stringify(matchData),
+        });
+      } catch (err) {
+        // The history row is lost, but the notification still goes out.
+        console.error(`[monitor] failed to record alert ${alert.id}:`, err);
+      }
       dispatch(alert, matchData).catch((err) => {
         console.error(
           `[monitor] notification dispatch error for alert ${alert.id}:`,

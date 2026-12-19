@@ -11,17 +11,25 @@ export interface ChainWatcher {
   chainId: number;
   lastProcessedBlock: bigint;
   isProcessing: boolean;
+  /** Polls in a row that could not load the next block. Reset when it is done. */
+  failedLoads: number;
 }
 
 const POLL_INTERVAL_MS = 3_000;
 /** Max blocks walked per chain per tick — a backlog can't pin the loop. */
 const MAX_CATCHUP_BLOCKS = 5n;
 
+/**
+ * Polls a block gets to load before the chain moves on. A block that never
+ * loads would otherwise stop every later alert on its chain.
+ */
+const MAX_LOAD_ATTEMPTS = 3;
+
 const watchers = new Map<number, ChainWatcher>();
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
 
 export function makeWatcher(chainId: number): ChainWatcher {
-  return { chainId, lastProcessedBlock: 0n, isProcessing: false };
+  return { chainId, lastProcessedBlock: 0n, isProcessing: false, failedLoads: 0 };
 }
 
 /**
@@ -110,10 +118,16 @@ export async function pollChain(watcher: ChainWatcher): Promise<void> {
     );
 
     for (let blockNum = startBlock; blockNum <= endBlock; blockNum++) {
-      await processBlock(blockNum, watcher.chainId);
+      const isLastAttempt = watcher.failedLoads + 1 >= MAX_LOAD_ATTEMPTS;
+      const done = await processBlock(blockNum, watcher.chainId, { isLastAttempt });
+      if (!done) {
+        watcher.failedLoads++;
+        return;
+      }
+      watcher.failedLoads = 0;
+      // Advance per block: a later failure must not replay this one.
+      watcher.lastProcessedBlock = blockNum;
     }
-
-    watcher.lastProcessedBlock = endBlock;
   } catch (err) {
     console.error(`[monitor] chain ${watcher.chainId} poll error:`, err);
   } finally {
