@@ -36,7 +36,7 @@ export function TokensTab({
             >
               unverified
             </span>
-            <span className="min-w-0 break-all theme-text-muted" title={spamSignalReason(signals)}>
+            <span className="min-w-0 [overflow-wrap:anywhere] theme-text-muted" title={spamSignalReason(signals)}>
               {token.name || "Unknown"}
             </span>
           </span>
@@ -78,7 +78,7 @@ export function TokensTab({
       key: "type",
       header: "Type",
       cell: (token) => (
-        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded theme-secondary-bg theme-text-secondary">
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded whitespace-nowrap theme-secondary-bg theme-text-secondary">
           {token.type}
         </span>
       ),
