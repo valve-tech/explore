@@ -60,8 +60,8 @@ describe("formatNativeValue", () => {
     expect(formatNativeValue("1500000000000000000")).toBe("1.5");
   });
 
-  it("shows an amount too small for 6 decimals in full, not as zero", () => {
-    expect(formatNativeValue("1")).toBe("0.000000000000000001");
+  it("shows an amount too small for 6 decimals in the subscript form", () => {
+    expect(formatNativeValue("1")).toBe("0.0₁₇1");
   });
 
   it("returns '0' exactly for a zero input", () => {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { subscriptSmallString } from "../lib/format/tokenAmount";
 import {
   formatPLS,
   groupDecimalString,
-  subscriptSmallString,
   isZeroDecimal,
 } from "../components/explorer/format";
 

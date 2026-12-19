@@ -90,9 +90,10 @@ describe("format/tokenAmount — parseAmountToBase", () => {
 });
 
 describe("formatGwei — a fee too small for the cap", () => {
-  it("shows in full instead of reading as zero", async () => {
+  it("uses the subscript form instead of reading as zero", async () => {
     const { formatGwei } = await import("../lib/format/tokenAmount");
-    expect(formatGwei("1", 3)).toBe("0.000000001");
+    expect(formatGwei("1", 3)).toBe("0.0₈1");
+    expect(formatGwei("4000000", 2)).toBe("0.004");
     expect(formatGwei("0", 3)).toBe("0");
     expect(formatGwei("1000000", 3)).toBe("0.001");
   });

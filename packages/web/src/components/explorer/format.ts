@@ -1,19 +1,10 @@
 import { formatEther, formatUnits } from "viem";
 import { chainSymbol } from "../../lib/chains";
+import { subscriptSmallString } from "../../lib/format/tokenAmount";
 
 export function truncateAddr(addr: string): string {
   if (!addr || addr.length < 12) return addr;
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-}
-
-const SUBSCRIPT_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
-
-/** Render a non-negative integer as Unicode subscript digits. */
-function toSubscript(n: number): string {
-  return String(n)
-    .split("")
-    .map((d) => SUBSCRIPT_DIGITS[Number(d)] ?? d)
-    .join("");
 }
 
 /** True when an exact decimal string represents zero (e.g. "0", "0.000", "-0"). */
@@ -37,29 +28,6 @@ export function groupDecimalString(value: string, maxFractionDigits: number): st
   intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   fracPart = fracPart.slice(0, maxFractionDigits).replace(/0+$/, "");
   return `${negative ? "-" : ""}${intPart}${fracPart ? `.${fracPart}` : ""}`;
-}
-
-/**
- * Compact rendering for very small magnitudes using the leading-zero-subscript
- * notation popularized by DEX UIs:
- *
- *   0.00000000123  →  "0.0₈123"   (₈ = eight leading zeros after the point)
- *
- * Operates on an EXACT decimal string (no float). Only kicks in at 3+ leading
- * zeros — below that, plain decimals read fine. Returns null when the value
- * isn't a sub-1 magnitude with enough leading zeros.
- */
-export function subscriptSmallString(value: string, sigFigs = 4): string | null {
-  let v = value.trim();
-  const negative = v.startsWith("-");
-  if (negative) v = v.slice(1);
-  const [intPart = "0", fracPart = ""] = v.split(".");
-  if (intPart.replace(/0/g, "") !== "" || fracPart === "") return null; // |x| >= 1
-  const leadingZeros = (fracPart.match(/^0*/)?.[0].length) ?? 0;
-  if (leadingZeros < 3) return null;
-  const digits =
-    fracPart.slice(leadingZeros, leadingZeros + sigFigs).replace(/0+$/, "") || "0";
-  return `${negative ? "-" : ""}0.0${toSubscript(leadingZeros)}${digits}`;
 }
 
 /**

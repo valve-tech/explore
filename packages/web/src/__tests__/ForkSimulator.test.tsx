@@ -334,5 +334,6 @@ it("BalanceChangesTable names its chain's asset and never shows a tiny balance a
     />,
   );
   expect(screen.getByText("Before (ETH)")).toBeInTheDocument();
-  expect(screen.getByText("0.000000000000000001")).toBeInTheDocument();
+  expect(screen.getByText("0.0₁₇1")).toBeInTheDocument();
+  expect(screen.getByText("+0.0₁₇1")).toBeInTheDocument();
 });

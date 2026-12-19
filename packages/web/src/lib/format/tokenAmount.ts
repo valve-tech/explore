@@ -105,15 +105,51 @@ export function parseAmountToBase(
   }
 }
 
+const SUBSCRIPT_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
+
+/** Render a non-negative integer as Unicode subscript digits. */
+function toSubscript(n: number): string {
+  return String(n)
+    .split("")
+    .map((d) => SUBSCRIPT_DIGITS[Number(d)] ?? d)
+    .join("");
+}
+
+/**
+ * Compact rendering for very small magnitudes using the leading-zero-subscript
+ * notation popularized by DEX UIs:
+ *
+ *   0.00000000123  →  "0.0₈123"   (₈ = eight leading zeros after the point)
+ *
+ * Operates on an EXACT decimal string (no float). Only kicks in at 3+ leading
+ * zeros — below that, plain decimals read fine. Returns null when the value
+ * isn't a sub-1 magnitude with enough leading zeros.
+ */
+export function subscriptSmallString(value: string, sigFigs = 4): string | null {
+  let v = value.trim();
+  const negative = v.startsWith("-");
+  if (negative) v = v.slice(1);
+  const [intPart = "0", fracPart = ""] = v.split(".");
+  if (intPart.replace(/0/g, "") !== "" || fracPart === "") return null; // |x| >= 1
+  const leadingZeros = (fracPart.match(/^0*/)?.[0].length) ?? 0;
+  if (leadingZeros < 3) return null;
+  const digits =
+    fracPart.slice(leadingZeros, leadingZeros + sigFigs).replace(/0+$/, "") || "0";
+  return `${negative ? "-" : ""}0.0${toSubscript(leadingZeros)}${digits}`;
+}
+
 /**
  * An amount capped for reading, except that a real amount never reads as zero:
- * one the cap would round away shows in full.
+ * a tiny one uses the subscript form, and any other the cap would round away
+ * shows in full.
  */
 export function formatCappedAmount(
   raw: bigint,
   decimals: number,
   maxFractionDigits: number,
 ): string {
+  const small = subscriptSmallString(formatUnits(raw, decimals));
+  if (small !== null) return small;
   const capped = formatAmountDisplay(raw, decimals, { maxFractionDigits });
   return raw !== 0n && /^-?0$/.test(capped) ? formatAmountDisplay(raw, decimals) : capped;
 }

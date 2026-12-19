@@ -2,7 +2,15 @@ import type { ForkSimulationResult } from "../../api/simulate";
 import { DiffSection } from "./primitives";
 import { Tooltip } from "../primitives/Tooltip";
 import { parseEther } from "viem";
-import { formatCappedAmount } from "../../lib/format/tokenAmount";
+import { formatCappedAmount, subscriptSmallString } from "../../lib/format/tokenAmount";
+
+/** A signed change. A tiny one is shortened, with the exact value on hover. */
+function Delta({ value }: { value: string }) {
+  const exact = /^[+-]/.test(value) ? value : `+${value}`;
+  const small = subscriptSmallString(exact.slice(1));
+  if (small === null) return exact;
+  return <Tooltip label={exact}>{`${exact[0]}${small}`}</Tooltip>;
+}
 
 export function BalanceChangesTable({
   changes,
@@ -54,9 +62,7 @@ export function BalanceChangesTable({
                       : "theme-danger"
                   }`}
                 >
-                  {bc.delta.startsWith("-") || bc.delta.startsWith("+")
-                    ? bc.delta
-                    : `+${bc.delta}`}
+                  <Delta value={bc.delta} />
                 </td>
               </tr>
             ))}

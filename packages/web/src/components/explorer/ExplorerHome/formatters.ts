@@ -1,5 +1,6 @@
 import { formatEther, formatUnits } from "viem";
-import { subscriptSmallString, groupDecimalString } from "../format";
+import { subscriptSmallString } from "../../../lib/format/tokenAmount";
+import { groupDecimalString } from "../format";
 
 /** Thousands separators on a decimal block number. */
 export function formatBlockNum(decimal: string): string {

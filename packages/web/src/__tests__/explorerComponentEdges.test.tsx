@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
+import { subscriptSmallString } from "../lib/format/tokenAmount";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "./_test-utils";
 import {
-  subscriptSmallString,
   formatPLS,
 } from "../components/explorer/format";
 import { TxGasInfo } from "../components/explorer/TxGasInfo";
