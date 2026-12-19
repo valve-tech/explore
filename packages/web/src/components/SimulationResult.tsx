@@ -1,5 +1,7 @@
 import { Icon } from "@iconify/react";
 import type { SimulationResult } from "../types";
+import { useActiveChainId } from "../lib/activeChain";
+import { chainById } from "../lib/chains";
 import { StatusBadge } from "./primitives/StatusBadge";
 
 interface SimulationResultPanelProps {
@@ -50,6 +52,7 @@ function EmptyState() {
 }
 
 function LoadingState() {
+  const chain = chainById(useActiveChainId());
   return (
     <div
       className="rounded-lg bs p-8 flex flex-col items-center justify-center text-center min-h-[400px] theme-card-bg"
@@ -59,7 +62,7 @@ function LoadingState() {
         Simulating Transaction...
       </h3>
       <p className="text-xs theme-text-muted">
-        Running against PulseChain state
+        Running against {chain?.name ?? "chain"} state
       </p>
     </div>
   );
