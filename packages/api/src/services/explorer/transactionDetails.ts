@@ -13,6 +13,7 @@ import { ApiError } from "../../lib/respond.js";
 import {
   mergeDecodedLogs,
   otherEmitters,
+  toDecodedLogEntries,
   toRawLog,
 } from "./transactionDetails/transforms.js";
 
@@ -183,12 +184,7 @@ export async function buildTransactionDetails(
       // types we'd have to mirror to match precisely.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const decoded = decodeLogs(receipt.logs as any, abi);
-      decodedLogEntries = decoded.map((d, i) => ({
-        eventName: d.eventName,
-        args: d.args,
-        address: receipt.logs[i]?.address ?? "",
-        logIndex: Number(receipt.logs[i]?.logIndex ?? i),
-      }));
+      decodedLogEntries = toDecodedLogEntries(receipt.logs, decoded);
     }
   }
 
@@ -221,19 +217,10 @@ export async function buildTransactionDetails(
       // viem's branded receipt log type → decodeLogs' looser input.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const decoded = decodeLogs(logsForAddr as any, abi);
-      const incoming: TransactionDetails["decodedLogs"] = [];
-      for (let i = 0; i < decoded.length; i++) {
-        const decodedEntry = decoded[i];
-        const originalLog = logsForAddr[i];
-        if (!decodedEntry) continue;
-        incoming.push({
-          eventName: decodedEntry.eventName,
-          args: decodedEntry.args,
-          address: originalLog?.address ?? addr,
-          logIndex: Number(originalLog?.logIndex ?? 0),
-        });
-      }
-      decodedLogEntries = mergeDecodedLogs(decodedLogEntries, incoming);
+      decodedLogEntries = mergeDecodedLogs(
+        decodedLogEntries,
+        toDecodedLogEntries(logsForAddr, decoded),
+      );
     }
   }
 

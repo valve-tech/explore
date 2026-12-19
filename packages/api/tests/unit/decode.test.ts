@@ -14,6 +14,7 @@ import {
   encodeEventTopics,
   encodeAbiParameters,
   type Abi,
+  parseAbi,
 } from "viem";
 import {
   decodeInput,
@@ -341,7 +342,7 @@ describe("decodeLogs", () => {
     );
   });
 
-  it("returns empty array when log topics don't match the ABI", () => {
+  it("returns null for a log whose topics don't match the ABI", () => {
     const badLog = {
       address: "0x0000000000000000000000000000000000000000" as const,
       // Wrong topic hash
@@ -357,10 +358,10 @@ describe("decodeLogs", () => {
       removed: false,
     };
     const events = decodeLogs([badLog], TRANSFER_EVENT_ABI);
-    assert.equal(events.length, 0);
+    assert.deepEqual(events, [null]);
   });
 
-  it("skips undecodable logs but continues processing remaining logs", () => {
+  it("keeps its place past an undecodable log, so events pair with logs by index", () => {
     const good = makeTransferLog();
     const bad = {
       address: "0x0000000000000000000000000000000000000000" as const,
@@ -376,9 +377,49 @@ describe("decodeLogs", () => {
       removed: false,
     };
     const events = decodeLogs([bad, good], TRANSFER_EVENT_ABI);
-    // Only the good log decoded
-    assert.equal(events.length, 1);
-    assert.equal(events[0]?.eventName, "Transfer");
+    assert.equal(events[0], null);
+    assert.equal(events[1]?.eventName, "Transfer");
+  });
+
+  it("keeps each value under its own name when an indexed input comes last", () => {
+    // PulseChain 0xb1c6df6c…4f57, log 54: a Uniswap V2 pair Swap.
+    const swap = {
+      address: "0xb2574e327cb59bfb1ace7890189b435df061aceb" as const,
+      topics: [
+        "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+        "0x000000000000000000000000165c3410fc91ef562c50559f7d2289febed552d9",
+        "0x000000000000000000000000d74061dd6195021ea6d31d5ff1ed08b5f0765306",
+      ] as [`0x${string}`, ...`0x${string}`[]],
+      data: ("0x" +
+        "0".repeat(64) +
+        "0000000000000000000000000000000000000000000012b9271d5a6e2e24019e" +
+        "00000000000000000000000000000000000000000000000770bd70e99dd9b289" +
+        "0".repeat(64)) as `0x${string}`,
+      blockHash: null,
+      blockNumber: null,
+      logIndex: null,
+      transactionHash: null,
+      transactionIndex: null,
+      removed: false,
+    };
+    const abi = parseAbi([
+      "event Swap(address indexed sender, uint amount0In, uint amount1In, uint amount0Out, uint amount1Out, address indexed to)",
+    ]);
+    const args = decodeLogs([swap], abi)[0]?.args.map((a) => [a.name, a.value]);
+    assert.deepEqual(args, [
+      ["sender", "0x165C3410fC91EF562C50559f7d2289fEbed552d9"],
+      ["amount0In", "0"],
+      ["amount1In", "88418062853660951708062"],
+      ["amount0Out", "137250981967491084937"],
+      ["amount1Out", "0"],
+      ["to", "0xd74061Dd6195021eA6D31d5FF1ed08b5f0765306"],
+    ]);
+  });
+
+  it("keeps the order of an event with unnamed inputs", () => {
+    const abi = parseAbi(["event Transfer(address indexed, address indexed, uint256)"]);
+    const args = decodeLogs([makeTransferLog()], abi)[0]?.args.map((a) => String(a.value).toLowerCase());
+    assert.deepEqual(args, [FROM, TO, "500"]);
   });
 
   it("returns empty array for an empty log array", () => {
@@ -386,10 +427,10 @@ describe("decodeLogs", () => {
     assert.equal(events.length, 0);
   });
 
-  it("returns empty array when ABI is empty", () => {
+  it("decodes nothing when the ABI is empty", () => {
     const log = makeTransferLog();
     const events = decodeLogs([log], []);
-    assert.equal(events.length, 0);
+    assert.deepEqual(events, [null]);
   });
 
   it("BigInt values in log data are serialized to strings", () => {

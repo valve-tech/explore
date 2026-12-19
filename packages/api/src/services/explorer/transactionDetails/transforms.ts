@@ -51,6 +51,21 @@ export function toRawLog(log: ReceiptLog): RawLog {
 }
 
 /**
+ * Pair each decoded event with the log it came from. `decoded` lines up with
+ * `logs`; a null marks a log the ABI does not cover, and is left out.
+ */
+export function toDecodedLogEntries(
+  logs: readonly ReceiptLog[],
+  decoded: readonly (Pick<DecodedLogEntry, "eventName" | "args"> | null)[],
+): DecodedLogEntry[] {
+  return logs.flatMap((log, i) => {
+    const event = decoded[i];
+    if (!event) return [];
+    return [{ ...event, address: log.address, logIndex: Number(log.logIndex) }];
+  });
+}
+
+/**
  * The set of receipt-log emitter addresses (lowercased) excluding the
  * transaction's `to` address. Used to drive the "second-pass decode"
  * loop in getTransactionDetails — those addresses are where logs the

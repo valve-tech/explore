@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   mergeDecodedLogs,
   otherEmitters,
+  toDecodedLogEntries,
   toRawLog,
   type DecodedLogEntry,
   type ReceiptLog,
@@ -153,5 +154,17 @@ describe("mergeDecodedLogs", () => {
     );
     assert.equal(out.length, 1);
     assert.equal(out[0]!.eventName, "First");
+  });
+});
+
+describe("toDecodedLogEntries", () => {
+  it("keeps an event with its own log when an earlier log did not decode", () => {
+    const logs = [
+      { address: "0xaaa", topics: [], data: "0x", logIndex: 7 },
+      { address: "0xbbb", topics: [], data: "0x", logIndex: 8 },
+    ];
+    assert.deepEqual(toDecodedLogEntries(logs, [null, { eventName: "Sync", args: [] }]), [
+      { eventName: "Sync", args: [], address: "0xbbb", logIndex: 8 },
+    ]);
   });
 });

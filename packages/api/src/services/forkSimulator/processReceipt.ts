@@ -74,7 +74,7 @@ export async function processReceipt(
           abi,
         );
         for (let i = 0; i < logs.length && i < decoded.length; i++) {
-          logs[i]!.decoded = decoded[i];
+          logs[i]!.decoded = decoded[i] ?? undefined;
         }
       }
     } catch {

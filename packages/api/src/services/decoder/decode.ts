@@ -2,6 +2,7 @@ import {
   decodeEventLog,
   decodeFunctionData,
   decodeFunctionResult,
+  toEventSelector,
   type Abi,
   type AbiEvent,
   type AbiFunction,
@@ -91,11 +92,12 @@ export function decodeOutput(
   }
 }
 
-/** Decode an array of raw EVM logs using the provided ABI. */
-export function decodeLogs(logs: Log[], abi: Abi): DecodedEvent[] {
-  const decoded: DecodedEvent[] = [];
-
-  for (const log of logs) {
+/**
+ * Decode raw EVM logs using the provided ABI. The result lines up with `logs`:
+ * a log the ABI does not cover is null, so a caller can pair by index.
+ */
+export function decodeLogs(logs: Log[], abi: Abi): (DecodedEvent | null)[] {
+  return logs.map((log) => {
     try {
       const { eventName, args } = decodeEventLog({
         abi,
@@ -105,24 +107,27 @@ export function decodeLogs(logs: Log[], abi: Abi): DecodedEvent[] {
 
       const abiItem = abi.find(
         (item): item is AbiEvent =>
-          item.type === "event" && item.name === eventName,
+          item.type === "event" && toEventSelector(item) === log.topics[0],
       );
+      const inputs = abiItem?.inputs ?? [];
 
-      const paramNames = abiItem?.inputs.map((i) => i.name ?? "") ?? [];
-      const paramTypes = abiItem?.inputs.map((i) => i.type) ?? [];
+      // viem keys args by name and lists the indexed ones first, so read each
+      // by name. An event with an unnamed input comes back as a plain array.
+      const byName = (args ?? {}) as unknown as Record<string, unknown>;
+      const argValues = Array.isArray(args)
+        ? args
+        : inputs.map((input) => byName[input.name ?? ""]);
 
-      const argValues = Object.values(
-        (args ?? {}) as unknown as Record<string, unknown>,
-      );
-
-      decoded.push({
+      return {
         eventName: eventName ?? "UnknownEvent",
-        args: toDecodedParams(paramNames, paramTypes, argValues),
-      });
+        args: toDecodedParams(
+          inputs.map((i) => i.name ?? ""),
+          inputs.map((i) => i.type),
+          argValues,
+        ),
+      };
     } catch {
-      // Skip logs that don't match the ABI.
+      return null; // The ABI does not cover this log.
     }
-  }
-
-  return decoded;
+  });
 }
