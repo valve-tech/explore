@@ -88,7 +88,7 @@ export function DataTable<T>({
     <ul className="flex flex-col gap-row">
       {rows.map((row, i) => (
         <li key={rowKey(row, i)} className="card p-2 sm:p-4 flex flex-col gap-tight">
-          <div className="min-w-0">{primary.cell(row)}</div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">{primary.cell(row)}</div>
           {rest.map((c) => (
             <div
               key={c.key}
@@ -99,7 +99,7 @@ export function DataTable<T>({
                   {c.header}
                 </span>
               )}
-              <span className="min-w-0 text-right">{c.cell(row)}</span>
+              <span className="min-w-0 text-right [overflow-wrap:anywhere]">{c.cell(row)}</span>
             </div>
           ))}
         </li>
