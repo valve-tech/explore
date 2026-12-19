@@ -255,7 +255,7 @@ function TierGauge({
   const active = data.tiers[tier];
 
   return (
-    <span className="flex flex-wrap items-center gap-inline shrink-0">
+    <span className="flex flex-wrap items-center gap-inline min-w-0 max-w-full">
       <span className="flex items-end gap-tight h-[18px] shrink-0">
         {TIERS.map((t) => {
           const isActive = t.key === tier;
@@ -287,7 +287,7 @@ function TierGauge({
         })}
       </span>
 
-      <span className="flex flex-wrap items-baseline gap-tight">
+      <span className="flex flex-wrap items-baseline gap-tight min-w-0">
         <span
           className="text-[9px] uppercase tracking-wider font-semibold min-w-[52px] theme-accent"
         >
