@@ -9,7 +9,6 @@ vi.mock("../hooks/useContractSource", () => ({
 
 import BundleSimulator from "../components/BundleSimulator";
 import SimulationForm from "../components/SimulationForm";
-import StateDiffPanel from "../components/StateDiffPanel";
 import TransactionBuilder from "../components/TransactionBuilder";
 
 const ETHEREUM = { initialEntries: ["/eip155/1/build"] };
@@ -27,15 +26,6 @@ describe("on Ethereum", () => {
   it("asks for bundle values in ETH", () => {
     renderWithProviders(<BundleSimulator />, ETHEREUM);
     expect(screen.getAllByText("Value (ETH)").length).toBeGreaterThan(0);
-  });
-
-  it("heads balance changes with ETH", () => {
-    const change = { address: ADDRESS, before: "0", after: "1", delta: "1" };
-    renderWithProviders(
-      <StateDiffPanel stateDiff={{ balanceChanges: [change], storageChanges: [], nonceChanges: [] }} />,
-      ETHEREUM,
-    );
-    expect(screen.getByText("Before (ETH)")).toBeInTheDocument();
   });
 
   it("builds in ETH and simulates on Ethereum, not the default chain", async () => {

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "./_test-utils";
 import type { RecentEntity } from "../lib/recentEntities";
-import type { StateDiff } from "../api/simulate";
 import type { DiffResult } from "../components/ContractDiff/types";
 
 /**
@@ -55,7 +54,6 @@ vi.mock("../components/ContractDiff/api", async () => {
   return { ...actual, fetchDiff: (...a: unknown[]) => fetchDiff(...a) };
 });
 
-import StateDiffPanel from "../components/StateDiffPanel";
 import { CommandPalette } from "../components/AppShell/CommandPalette";
 import ContractDiff from "../components/ContractDiff";
 import { BackHistoryControl } from "../components/RecentMenu";
@@ -77,34 +75,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(() => vi.restoreAllMocks());
-
-/* ------------------------------------------------------------------ */
-/* StateDiffPanel — stmts 315,317 (existing storage group → push)      */
-/* ------------------------------------------------------------------ */
-
-describe("StateDiffPanel — same-address storage grouping", () => {
-  it("pushes a second change into the existing group when addresses match", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(
-      async () =>
-        ({
-          ok: false,
-          status: 404,
-          json: async () => ({ ok: false, storageLayout: undefined }),
-        }) as Response,
-    );
-    const diff: StateDiff = {
-      balanceChanges: [],
-      storageChanges: [
-        { address: WPLS, contractName: "WPLS", slot: "0x1", before: "0x0", after: "0x1" },
-        { address: WPLS, contractName: "WPLS", slot: "0x2", before: "0x0", after: "0x2" },
-      ],
-      nonceChanges: [],
-    };
-    renderWithProviders(<StateDiffPanel stateDiff={diff} />);
-    // Two changes share an address → a single group with a "2 slots" count.
-    expect(await screen.findByText("2 slots")).toBeInTheDocument();
-  });
-});
 
 /* ------------------------------------------------------------------ */
 /* CommandPalette — stmts 80,81 (drop-overlay onComplete callback)     */

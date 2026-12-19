@@ -3,8 +3,8 @@
 - Address transactions on a phone: 136px a row, from about 380px. DataTable takes an optional `compactRow`; without it a phone still gets the labelled list. Story: Explorer/Address/TxTable/Phone Cards.
 - Icons: packages/web/scripts/used-icons.ts bundles every `heroicons:` name found in src (about 10 KB compressed). A name the set lacks fails the build. A name built at run time would not be found, so write names whole. A new icon needs a dev server restart to come from the bundle.
 - formatGwei never shows a non-zero fee as 0.
-- A zero balance change is grey in StateDiffPanel. That panel is used only by its story and tests; the app shows BalanceChangesTable (ForkSimulator/DiffTables.tsx). Open: delete StateDiffPanel or use it.
-- formatCappedAmount (fees and both balance tables) writes 3 or more leading zeros as 0.0₈1, the owner's choice, and never shows a non-zero amount as 0.
+- The web StateDiffPanel and lib/storageDecode.ts are deleted: nothing in the app rendered them. Balance changes show in ForkSimulator/DiffTables.tsx. The kit keeps its own StateDiffPanel and decodeSlot.
+- formatCappedAmount (fees and the Fork Sim balance table) writes 3 or more leading zeros as 0.0₈1, the owner's choice, and never shows a non-zero amount as 0.
 - Every form and balance table names its chain's native asset. Build Tx also posted to /api/simulate/fork with no chain, so it always simulated on PulseChain; it now sends the active chain.
 
 ## 2026-12-19 Monitor no longer loses matched alerts
@@ -157,7 +157,6 @@ Open:
 - Pre-transaction value of a slot the tx has not touched
   (`preTxStateVarValue`) exists but is not wired.
 - Local variables; chained member access; via-IR contracts.
-- `StateDiffPanel.tsx` keys its layout query without the chain id.
 - `verified_sources` caches source maps by address only, with no chain id.
 
 ## 2026-11-23 Debugger source pane: one action per click (merged to main)

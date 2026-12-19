@@ -1,7 +1,6 @@
 /**
- * The solc storage layout, as /api/source/:address/storage-layout returns it.
- * This is a superset of the shape in lib/storageDecode.ts: it keeps the
- * mapping key, the mapping value and the struct members.
+ * The solc storage layout, as /api/source/:address/storage-layout returns it,
+ * with the mapping key, the mapping value and the struct members.
  */
 export interface LayoutEntry {
   label: string;
