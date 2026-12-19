@@ -500,7 +500,7 @@ function Toolbar({
           );
         })}
         <span
-          className="ml-auto text-[11px] font-mono theme-text-muted"
+          className={`ml-auto text-[11px] font-mono theme-text-muted ${loading ? "invisible" : ""}`}
         >
           showing {showing.toLocaleString()} of {total.toLocaleString()}
         </span>
