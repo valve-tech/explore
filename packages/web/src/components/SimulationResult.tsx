@@ -69,7 +69,7 @@ function ErrorState({ message }: { message: string }) {
   return (
     <div
       className="rounded-lg p-2 sm:p-4 theme-card-bg"
-      style={{ borderColor: "var(--color-danger)" }}
+      style={{ boxShadow: "0 0 0 1px var(--color-danger)" }}
     >
       <div className="flex items-start gap-row">
         <Icon
@@ -155,7 +155,7 @@ export default function SimulationResultPanel({
             Decoded Function Call
           </h3>
           <div
-            className="px-3 py-2 rounded-md mb-3 text-sm theme-mono theme-accent-bg theme-accent"
+            className="px-3 py-2 rounded-md mb-3 text-sm [overflow-wrap:anywhere] theme-mono theme-accent-bg theme-accent"
           >
             {result.decodedCall.functionName}(
             {result.decodedCall.params.map((p) => p.type).join(", ")})
@@ -164,10 +164,10 @@ export default function SimulationResultPanel({
             {result.decodedCall.params.map((param, i) => (
               <div
                 key={i}
-                className="flex items-start gap-row py-1.5 text-sm"
+                className="flex flex-wrap items-start gap-x-3 gap-y-1 py-1.5 text-sm [overflow-wrap:anywhere]"
               >
                 <span
-                  className="shrink-0 font-medium theme-accent"
+                  className="font-medium theme-accent"
                 >
                   {param.name || `param${i}`}
                 </span>
@@ -197,9 +197,9 @@ export default function SimulationResultPanel({
           </h3>
           <div className="space-y-1">
             {result.decodedReturn.values.map((val, i) => (
-              <div key={i} className="flex items-start gap-row py-1.5 text-sm">
+              <div key={i} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-1.5 text-sm [overflow-wrap:anywhere]">
                 <span
-                  className="shrink-0 font-medium theme-success"
+                  className="font-medium theme-success"
                 >
                   {val.name || `output${i}`}
                 </span>
