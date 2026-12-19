@@ -149,3 +149,12 @@ describe("formatDecodedShort", () => {
     expect(formatDecodedShort(v)).toBe("-42");
   });
 });
+
+describe("deltaTone", () => {
+  it("is green for a gain, red for a loss, and grey for no change", async () => {
+    const { deltaTone } = await import("../components/StateDiffPanel/formatters");
+    expect(deltaTone("1")).toBe("theme-success");
+    expect(deltaTone("-1")).toBe("theme-danger");
+    expect(deltaTone("0")).toBe("theme-text-muted");
+  });
+});

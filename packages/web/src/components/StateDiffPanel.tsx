@@ -11,6 +11,7 @@ import {
 import {
   truncateHex,
   formatPlsValue,
+  deltaTone,
   isDeltaPositive,
   formatDecodedShort,
 } from "./StateDiffPanel/formatters";
@@ -97,7 +98,7 @@ function BalanceChangesSection({ changes }: { changes: BalanceChange[] }) {
             <tbody>
               {changes.map((change, i) => {
                 const positive = isDeltaPositive(change.delta);
-                const deltaClass = positive ? "theme-success" : "theme-danger";
+                const deltaClass = deltaTone(change.delta);
                 // A loss keeps its minus sign, so colour is not the only signal.
                 const deltaPrefix = positive ? "+" : (change.delta.match(/^-/)?.[0] ?? "");
 

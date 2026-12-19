@@ -52,6 +52,12 @@ export function isDeltaPositive(delta: string): boolean {
   return n > 0n;
 }
 
+/** Text colour for a balance change: green for a gain, red for a loss, grey for none. */
+export function deltaTone(delta: string): string {
+  if (/^-?0+$/.test(delta)) return "theme-text-muted";
+  return isDeltaPositive(delta) ? "theme-success" : "theme-danger";
+}
+
 /**
  * Format a typed-decoded storage value for inline display: addresses and
  * raw bytes get truncated to a `0xabcdef…12345678` form so they don't
