@@ -33,6 +33,7 @@ import portfolioRouter from "./routes/portfolio.js";
 import resolveRouter from "./routes/resolve.js";
 import multichainRouter from "./routes/multichain/index.js";
 import { authMiddleware } from "./middleware/auth.js";
+import { webApp } from "./middleware/webApp.js";
 import { chainContext } from "./middleware/chainContext.js";
 import { strictChainId } from "./middleware/strictChainId.js";
 import { corsDelegate } from "./lib/cors.js";
@@ -147,22 +148,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const webDistPath = path.join(__dirname, "..", "..", "web", "dist");
 
-if (existsSync(webDistPath)) {
-  app.use(express.static(webDistPath));
-
-  // SPA fallback. Excludes the JSON surfaces so genuine API 404s are returned
-  // as JSON instead of being masked by index.html.
-  app.get("*", (req, res, next) => {
-    if (
-      req.path.startsWith("/api/") ||
-      req.path === "/health" ||
-      req.path.startsWith("/ws")
-    ) {
-      return next();
-    }
-    res.sendFile(path.join(webDistPath, "index.html"));
-  });
-}
+if (existsSync(webDistPath)) app.use(webApp(webDistPath));
 
 // ---------------------------------------------------------------------------
 // Global error handler

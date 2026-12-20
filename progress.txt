@@ -1,3 +1,8 @@
+## 2026-12-19 An open tab survives a deploy
+
+- A tab from an older build asks for scripts the new build lacks. The server answered index.html with a four-hour public cache; middleware/webApp.ts now answers an uncached 404 under /assets. lib/staleBuild.ts reloads the page on `vite:preloadError`, at most once a minute.
+- Tabs opened before this build do not have the reload code, so they still fail once, at the deploy that ships it.
+
 ## 2026-12-19 Five bugs from an outside-visitor test of production
 
 - Event decode: viem lists indexed arguments first, so pairing by position shifted every event whose indexed input is not first (Uniswap V2 Swap). decodeLogs now reads by name, and returns null for a log it cannot decode. Before that, one undecodable log gave every later event the wrong address and log index.

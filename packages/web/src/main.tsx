@@ -10,10 +10,13 @@ import { createIdbPersister } from "./lib/idbPersister";
 import { wagmiConfig } from "./lib/wagmi";
 import App from "./App";
 import { pathToHashUrl } from "./lib/hashRoute";
+import { reloadOnStaleBuild } from "./lib/staleBuild";
 import "./index.css";
 
 // Icons ship with the app, so a page asks no outside service for them.
 addCollection(icons);
+
+reloadOnStaleBuild();
 
 // wagmi v2 uses module augmentation for chain-id literal narrowing across
 // hooks. Registering the config here means `useChainId()` returns
