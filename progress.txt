@@ -1,3 +1,9 @@
+## 2026-12-29 Gas oracle 0.24.1
+
+- packages/api upgraded from 0.16.0 (6bea7b1); image published. Production runs the pinned image until the valve repository's explorer-a943 pin moves (handed to the valve session).
+- maxFee is now the exact next-block base fee plus the tip, not base x 1.25 plus the tip. It can be below the current base fee when the base is falling. Tips matched 0.16 at the same block.
+- The gas route takes the chain as `?chainid=` (lowercase). `?chainId=` silently answers for PulseChain.
+
 ## 2026-12-19 An open tab survives a deploy
 
 - A tab from an older build asks for scripts the new build lacks. The server answered index.html with a four-hour public cache; middleware/webApp.ts now answers an uncached 404 under /assets. lib/staleBuild.ts reloads the page on `vite:preloadError`, at most once a minute.
