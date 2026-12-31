@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { encodeErrorResult, parseAbi, type Hex } from "viem";
 import {
+  MAX_CUSTOM_ERROR_DECODES_PER_TRACE,
   MAX_DISTINCT_LOOKUPS_PER_TRACE,
   MAX_REASON_CHARACTERS,
   MAX_REVERT_DATA_BYTES,
@@ -171,6 +172,103 @@ describe("revertReasonOf, limits", () => {
     assert.equal(deps.abiCalls + deps.signatureCalls, MAX_DISTINCT_LOOKUPS_PER_TRACE);
     const last = frames[24]!;
     assert.equal(revertReasonOf(last, lookup), `custom error 0x${(0x10000000 + 24).toString(16)}`);
+  });
+});
+
+describe("revertReasonOf, nested arrays and reason length", () => {
+  const nestedAbi = parseAbi(["error Nested(uint256[][] values)"]);
+  const blobAbi = parseAbi(["error Blobs(bytes[] items)"]);
+  const flatAbi = parseAbi(["error Flat(uint256[] values)"]);
+
+  it("falls back to the selector for an ABI error with a nested dynamic array", async () => {
+    const deps = silentDeps();
+    deps.fetchAbi = async () => nestedAbi;
+    const output = encodeErrorResult({ abi: nestedAbi, errorName: "Nested", args: [[[1n], [2n]]] });
+    const frame = revertedAt(token, output);
+    const reason = revertReasonOf(frame, await lookupOf([frame], deps));
+    assert.equal(reason, `custom error ${output.slice(0, 10)}`);
+  });
+
+  it("falls back to the selector for an ABI error with an array of bytes", async () => {
+    const deps = silentDeps();
+    deps.fetchAbi = async () => blobAbi;
+    const output = encodeErrorResult({ abi: blobAbi, errorName: "Blobs", args: [["0x01"]] });
+    const frame = revertedAt(token, output);
+    assert.equal(
+      revertReasonOf(frame, await lookupOf([frame], deps)),
+      `custom error ${output.slice(0, 10)}`,
+    );
+  });
+
+  it("refuses a nested signature from the registry", async () => {
+    const deps = silentDeps();
+    deps.lookupSignatures = async () => ({ [selector]: ["Nested(uint256[][])"] });
+    const output = encodeErrorResult({ abi: nestedAbi, errorName: "Nested", args: [[[1n], [2n]]] });
+    const frame = revertedAt(token, output);
+    assert.equal(
+      revertReasonOf(frame, await lookupOf([frame], deps)),
+      `custom error ${output.slice(0, 10)}`,
+    );
+  });
+
+  it("still decodes a one-level array of static values", async () => {
+    const deps = silentDeps();
+    deps.fetchAbi = async () => flatAbi;
+    const output = encodeErrorResult({ abi: flatAbi, errorName: "Flat", args: [[1n, 2n]] });
+    const frame = revertedAt(token, output);
+    assert.equal(revertReasonOf(frame, await lookupOf([frame], deps)), "Flat([1, 2])");
+  });
+
+  it("stops building a long argument list once the reason is full", async () => {
+    const deps = silentDeps();
+    deps.fetchAbi = async () => flatAbi;
+    // 100 words is about 3.2 KB, under the decode limit, and far past 512 characters.
+    const values = Array.from({ length: 100 }, (_, index) => BigInt(index) * 10n ** 60n);
+    const output = encodeErrorResult({ abi: flatAbi, errorName: "Flat", args: [values] });
+    const frame = revertedAt(token, output);
+    const reason = revertReasonOf(frame, await lookupOf([frame], deps));
+    assert.equal(reason?.length, MAX_REASON_CHARACTERS);
+    assert.equal(reason?.endsWith("…"), true);
+  });
+});
+
+describe("revertReasonsByFrame, decode memo and budget", () => {
+  /** A frame reverting with ERC20InsufficientBalance, where the amount varies by `index`. */
+  function insufficientAt(index: number): CallFrame {
+    const output = encodeErrorResult({
+      abi: erc20,
+      errorName: "ERC20InsufficientBalance",
+      args: [holder, BigInt(index + 1), 10n],
+    });
+    return revertedAt(token, output);
+  }
+
+  function namedFor(index: number): string {
+    return `ERC20InsufficientBalance(${holder}, ${index + 1}, 10)`;
+  }
+
+  it("decodes identical revert data once, so 60 identical reverts are all named", async () => {
+    const deps = silentDeps();
+    deps.lookupSignatures = async () => ({ [selector]: [signature] });
+    const children = Array.from({ length: 60 }, () => insufficientAt(0));
+    const root = { calls: children } as CallFrame;
+    const reasons = revertReasonsByFrame(root, await lookupOf(children, deps));
+    for (const child of children) {
+      assert.equal(reasons.get(child), namedFor(0));
+    }
+  });
+
+  it("gives the bare selector once a trace uses up its decode budget", async () => {
+    const deps = silentDeps();
+    deps.lookupSignatures = async () => ({ [selector]: [signature] });
+    const children = Array.from({ length: MAX_CUSTOM_ERROR_DECODES_PER_TRACE + 1 }, (_, index) =>
+      insufficientAt(index),
+    );
+    const root = { calls: children } as CallFrame;
+    const reasons = revertReasonsByFrame(root, await lookupOf(children, deps));
+    const last = MAX_CUSTOM_ERROR_DECODES_PER_TRACE - 1;
+    assert.equal(reasons.get(children[last]!), namedFor(last));
+    assert.equal(reasons.get(children[last + 1]!), "custom error 0xe450d38c");
   });
 });
 

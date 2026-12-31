@@ -28,6 +28,13 @@ export const MAX_DISTINCT_LOOKUPS_PER_TRACE = 20;
 export const MAX_CONCURRENT_ABI_FETCHES = 4;
 
 /**
+ * Custom-error decodes per trace. Identical revert data is decoded once and
+ * shared. Past this budget, a new decode is not attempted and the call keeps
+ * the bare selector.
+ */
+export const MAX_CUSTOM_ERROR_DECODES_PER_TRACE = 50;
+
+/**
  * The answers a trace's revert reasons need. Built once by
  * `prefetchRevertLookup`, then read synchronously, so no call waits on a
  * network.
@@ -147,20 +154,39 @@ export function revertReasonOf(
   frame: Pick<CallFrame, "error" | "output" | "to">,
   lookup: RevertLookup,
 ): string | null {
-  const reason = reasonWithoutLimit(frame, lookup);
+  return withLimit(reasonOrNull(frame, lookup, newDecodeState()));
+}
+
+function withLimit(reason: string | null): string | null {
   return reason === null ? null : trimReason(reason);
+}
+
+/** Per-trace state for custom-error decodes: the memo and the decodes left. */
+interface DecodeState {
+  memo: Map<string, string | null>;
+  decodesLeft: number;
+}
+
+function newDecodeState(): DecodeState {
+  return { memo: new Map(), decodesLeft: MAX_CUSTOM_ERROR_DECODES_PER_TRACE };
 }
 
 /**
  * The revert reason of every call in a trace, keyed by frame. The root is
- * included, because its reason is the transaction's own.
+ * included, because its reason is the transaction's own. Calls with identical
+ * revert data share one decode, and the trace gets at most
+ * `MAX_CUSTOM_ERROR_DECODES_PER_TRACE` custom-error decodes.
  */
 export function revertReasonsByFrame(
   root: CallFrame,
   lookup: RevertLookup,
 ): Map<CallFrame, string | null> {
+  const state = newDecodeState();
   return new Map(
-    allFrames(root).map((frame) => [frame, revertReasonOf(frame, lookup)]),
+    allFrames(root).map((frame) => [
+      frame,
+      withLimit(reasonOrNull(frame, lookup, state)),
+    ]),
   );
 }
 
@@ -168,9 +194,10 @@ function allFrames(root: CallFrame): CallFrame[] {
   return [root, ...(root.calls ?? []).flatMap(allFrames)];
 }
 
-function reasonWithoutLimit(
+function reasonOrNull(
   frame: Pick<CallFrame, "error" | "output" | "to">,
   lookup: RevertLookup,
+  state: DecodeState,
 ): string | null {
   if (!frame.error) return null;
   const data = (frame.output ?? "0x") as Hex;
@@ -179,7 +206,7 @@ function reasonWithoutLimit(
   }
   const standard = decodeStandardError(data);
   if (standard) return standard.reason;
-  const named = namedCustomError(data, frame.to, lookup);
+  const named = namedCustomError(data, frame.to, lookup, state);
   return named ?? `custom error ${data.slice(0, 10)}`;
 }
 
@@ -210,24 +237,92 @@ function decodeStandardError(data: Hex): { reason: string | null } | null {
   }
 }
 
+/**
+ * The custom-error name and arguments, memoized per (chain, address, data) and
+ * counted against the trace's decode budget. A repeat costs no decode.
+ */
 function namedCustomError(
   data: Hex,
   address: string | undefined,
   lookup: RevertLookup,
+  state: DecodeState,
 ): string | null {
   if (exceedsDecodeLimit(data)) return null;
+  const memoKey = `${addressKey(currentChainId(), address ?? "")}:${data}`;
+  if (state.memo.has(memoKey)) return state.memo.get(memoKey) ?? null;
+  if (state.decodesLeft <= 0) return null;
+  state.decodesLeft -= 1;
+  const named = decodeCustomError(data, address, lookup);
+  state.memo.set(memoKey, named);
+  return named;
+}
+
+function decodeCustomError(
+  data: Hex,
+  address: string | undefined,
+  lookup: RevertLookup,
+): string | null {
   const abi = address ? lookup.abiFor(address) : null;
   const fromAbi = abi ? decodeWithAbi(data, abi) : null;
   if (fromAbi) return fromAbi;
   return firstDecodedSignature(data, lookup.signaturesFor(data.slice(0, 10)));
 }
 
+/** An error parameter type that viem can decode without a large expansion. */
+interface ErrorParameter {
+  readonly type: string;
+  readonly components?: readonly ErrorParameter[];
+}
+
+/** True for a type whose size depends on its value: bytes, string, and any array. */
+function isDynamicParameter(parameter: ErrorParameter): boolean {
+  if (parameter.type === "bytes" || parameter.type === "string") return true;
+  if (parameter.type.endsWith("]")) return true;
+  if (parameter.type === "tuple") {
+    return (parameter.components ?? []).some(isDynamicParameter);
+  }
+  return false;
+}
+
+/**
+ * True when a parameter is an array whose elements are dynamic (a nested array,
+ * `bytes[]`, `string[]`, or an array of tuples with a dynamic field), or holds
+ * one. Each level of such an array multiplies the offsets an input can reuse.
+ */
+function holdsNestedArray(parameter: ErrorParameter): boolean {
+  if (parameter.type.endsWith("]")) {
+    const element = {
+      type: parameter.type.replace(/\[\d*\]$/, ""),
+      components: parameter.components,
+    };
+    return isDynamicParameter(element);
+  }
+  return (parameter.components ?? []).some(holdsNestedArray);
+}
+
+/** The ABI without its error items that take a nested dynamic array. Those fall back to the selector. */
+function withoutNestedArrayErrors(abi: Abi): Abi {
+  return abi.filter(
+    (item) =>
+      item.type !== "error" ||
+      !item.inputs.some((input) => holdsNestedArray(input as ErrorParameter)),
+  );
+}
+
 /** `Name(arg, arg)` for data the ABI covers, or null when it does not. */
 function decodeWithAbi(data: Hex, abi: Abi): string | null {
   try {
-    const { errorName, args } = decodeErrorResult({ abi, data });
+    const { errorName, args } = decodeErrorResult({
+      abi: withoutNestedArrayErrors(abi),
+      data,
+    });
     const values = (args as readonly unknown[] | undefined) ?? [];
-    return `${errorName}(${values.map(formatArgument).join(", ")})`;
+    const writer = { text: `${errorName}(` };
+    for (let index = 0; index < values.length && writer.text.length < MAX_REASON_CHARACTERS; index += 1) {
+      if (index > 0) appendText(writer, ", ");
+      appendValue(writer, values[index]);
+    }
+    return `${writer.text})`;
   } catch {
     return null;
   }
@@ -251,8 +346,24 @@ function parseErrorSignature(textSignature: string): Abi[number] | null {
   }
 }
 
-function formatArgument(value: unknown): string {
-  if (typeof value === "bigint") return value.toString();
-  if (Array.isArray(value)) return `[${value.map(formatArgument).join(", ")}]`;
-  return String(value);
+interface TextWriter {
+  text: string;
+}
+
+/** Append as much of `piece` as fits under the reason cap. */
+function appendText(writer: TextWriter, piece: string): void {
+  writer.text += piece.slice(0, Math.max(0, MAX_REASON_CHARACTERS - writer.text.length));
+}
+
+/** Append a decoded value, stopping as soon as the reason is full. */
+function appendValue(writer: TextWriter, value: unknown): void {
+  if (writer.text.length >= MAX_REASON_CHARACTERS) return;
+  if (typeof value === "bigint") return appendText(writer, value.toString());
+  if (!Array.isArray(value)) return appendText(writer, String(value));
+  appendText(writer, "[");
+  for (let index = 0; index < value.length && writer.text.length < MAX_REASON_CHARACTERS; index += 1) {
+    if (index > 0) appendText(writer, ", ");
+    appendValue(writer, value[index]);
+  }
+  appendText(writer, "]");
 }
