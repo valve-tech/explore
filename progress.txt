@@ -1,3 +1,19 @@
+## 2026-12-31 Public call tree: gates, budgets, proxy (worktree-agent-a282ba59d8cd307fd)
+
+- Committed (signed): cdab4d8 TRACE_FORK_FALLBACK gate + TRACE_RATE_LIMIT_PER_MINUTE; c27a3e3 web call tree when opcode routes are closed.
+- NOT YET COMMITTED. Commit signing still fails with "communication with agent failed" after three retries, with the desktop app answering and the key in the agent. Unlock 1Password (Touch ID), then run in order:
+  1. Staged already: `git commit -S -m "feat(api): read client address through TRUST_PROXY"` (app.ts, config/trustProxy.ts, trustProxyRateLimit test, CLAUDE.md TRUST_PROXY row).
+  2. `git add CLAUDE.md packages/api/src/config/traceUpstream.ts packages/api/src/services/tracer/upstreamBudget.ts packages/api/src/services/tracer/traceFailure.ts packages/api/src/services/tracer/types.ts packages/api/src/services/tracer/traceTransaction.ts packages/api/src/services/tracer/traceSkeleton.ts packages/api/src/services/tracer/traceOpcodes.ts packages/api/src/services/tracer/opcodeDetail.ts packages/api/src/routes/debugger.ts packages/api/tests/unit/upstreamBudget.test.ts packages/api/tests/unit/traceFailureStatus.test.ts` then `git commit -S -m "fix(api): cap uncached upstream debug calls; busy trace answers 503"`.
+  3. `git add packages/api/src/services/tracer/anvilFallback.ts` then `git commit -S -m "fix(api): log the Anvil fork only when one starts"`.
+  4. `git add packages/web/src/api/debugger.ts packages/web/src/components/debugger/DebuggerView.tsx packages/web/src/components/debugger/DebuggerView/ErrorPanel.tsx packages/web/src/components/primitives/TabBar.tsx packages/web/src/__tests__/debuggerFetchTraceBusy.test.ts packages/web/src/__tests__/debuggerClosedOpcodes.test.tsx` then `git commit -S -m "fix(web): show a busy trace and keep the debugger tabs in bounds"`.
+- Gotcha: step 2 also carries the removal of the two "trying Anvil fork" caller logs (traceTransaction, traceOpcodes), so step 3 is not purely its own hunk.
+- Busy trace: the route answers 503 with Retry-After (seconds left in the budget window). The web reads `busy` from the 503 body and shows "Trace Busy".
+- Design: the budget sits in each caller after the cache miss (traceTransaction, traceSkeleton, traceOpcodes, getOpcodeDetail). Internal transactions come back available false while the page renders.
+- MempoolViewSupplemental: passes on base 34f2ec9 alone (8 of 8) and on this branch alone (8 of 8). It failed once inside the full web run under load, so it is a timing flake, not this change.
+- Full API unit suite: 889 pass, 8 fail. The 8 are the known live-server tests (explorerTxDecode, gasOracleWire). Full web suite: 2977 pass, 1 fail (MempoolViewSupplemental "shows the PinButton in tracked state", unrelated, not checked against base).
+- Browser check (built app, vite preview, debug routes intercepted): call tree renders at 1440 and 375, no "Debugger Not Available"; opcodes tab shows "Opcode traces are turned off on this public site...". Console 500s are /health and /api/tx/<hash> (no API behind preview). At 375 px the tab row clips "Opcodes" and the call-tree row clips at the edge; not fixed.
+- Open: TRUST_PROXY is required before the 30/min trace cap means anything in production (Caddy must forward X-Forwarded-For from CF-Connecting-IP; the valve session owns that).
+
 ## 2026-12-29 Gas oracle 0.24.1
 
 - packages/api upgraded from 0.16.0 (6bea7b1); image published. Production runs the pinned image until the valve repository's explorer-a943 pin moves (handed to the valve session).

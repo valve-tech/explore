@@ -48,6 +48,8 @@ interface DebuggerData {
   gasError: string | null;
   /** Why the opcode stream is missing, when the request failed. */
   opcodeError: string | null;
+  /** True when the call tree was refused because the trace budget is spent. */
+  traceBusy: boolean;
 }
 
 /**
@@ -78,6 +80,7 @@ async function fetchDebuggerData(
     error: null,
     gasError: null,
     opcodeError: null,
+    traceBusy: false,
   };
 
   if (traceRes.ok && traceRes.trace) {
@@ -86,6 +89,7 @@ async function fetchDebuggerData(
     data.targetAddress = traceRes.trace.to || null;
   } else {
     data.debugAvailable = traceRes.debugAvailable ?? false;
+    data.traceBusy = traceRes.busy === true;
     if (traceRes.error) data.error = traceRes.error;
   }
 
@@ -247,6 +251,7 @@ export default function DebuggerView() {
         <ErrorPanel
           error={error}
           debugAvailable={debugAvailable}
+          busy={data?.traceBusy ?? false}
           transactionPath={validUrlHash && scanPath("tx", validUrlHash, chainId)}
         />
       )}
@@ -289,7 +294,11 @@ export default function DebuggerView() {
 
           {activeTab === "calltree" && (
             normalizedTrace ? (
-              <CallTree frame={normalizedTrace} />
+              // The tree's rows keep their addresses on one line, so a narrow
+              // phone scrolls the panel itself, never the page.
+              <div className="overflow-x-auto">
+                <CallTree frame={normalizedTrace} />
+              </div>
             ) : (
               <NoDataPanel message="Call tree data is not available for this transaction." />
             )

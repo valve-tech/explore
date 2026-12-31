@@ -129,3 +129,24 @@ describe("DebuggerView with trace and opcodes both closed", () => {
     expect(screen.queryByTestId("call-tree")).not.toBeInTheDocument();
   });
 });
+
+describe("DebuggerView with the trace budget spent", () => {
+  beforeEach(() => {
+    fetchTrace.mockResolvedValue({
+      ok: false,
+      error: "The trace service is busy, try again shortly.",
+      debugAvailable: true,
+      busy: true,
+    });
+    fetchGasProfile.mockResolvedValue({ ok: false, error: CLOSED });
+    fetchOpcodes.mockResolvedValue({ ok: false, error: CLOSED });
+  });
+
+  it("shows a Trace Busy panel with the server's message, not a generic error", async () => {
+    renderAt(`/debugger/${VALID_HASH}/calltree`);
+    expect(await screen.findByText("Trace Busy")).toBeInTheDocument();
+    expect(screen.getByText("The trace service is busy, try again shortly.")).toBeInTheDocument();
+    expect(screen.queryByText("Trace Error")).not.toBeInTheDocument();
+    expect(screen.queryByText("Debug API Not Available")).not.toBeInTheDocument();
+  });
+});
