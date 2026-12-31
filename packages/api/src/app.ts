@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { checkHealth } from "./services/pool.js";
+import { trustProxySetting } from "./config/trustProxy.js";
 import { getBuildInfo } from "./lib/buildInfo.js";
 import simulateRouter from "./routes/simulate.js";
 import simulateBundleRouter from "./routes/simulateBundle.js";
@@ -45,6 +46,8 @@ import {
 } from "./services/networkHealth/warmup.js";
 
 const app = express();
+// Behind Cloudflare and Caddy, the client address is in a forwarded header.
+if (trustProxySetting !== undefined) app.set("trust proxy", trustProxySetting);
 
 // ---------------------------------------------------------------------------
 // Middleware
