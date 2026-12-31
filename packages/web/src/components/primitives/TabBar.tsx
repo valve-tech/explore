@@ -48,7 +48,7 @@ export function TabBar<K extends string>({
               type="button"
               onClick={() => onSelect(t.key)}
               aria-current={on ? "page" : undefined}
-              className={`${pad} shrink-0 inline-flex items-center gap-tight font-medium transition-colors cursor-pointer ${
+              className={`${pad} shrink-0 whitespace-nowrap inline-flex items-center gap-tight font-medium transition-colors cursor-pointer ${
                 on
                   ? "theme-accent theme-accent-bg shadow-[inset_0_-3px_0_0_var(--color-accent)]"
                   : "theme-text-secondary hover:bg-(--color-bg-tertiary) hover:text-(--color-text-primary)"

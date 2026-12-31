@@ -6,6 +6,7 @@ import {
   makeDebugRpc,
 } from "./debugRpc.js";
 import { traceViaAnvilFork } from "./anvilFallback.js";
+import { UPSTREAM_BUSY_MSG, traceUpstreamBudget } from "./upstreamBudget.js";
 
 interface RawSkeletonResult {
   structLogs?: Array<{
@@ -75,6 +76,10 @@ export async function traceOpcodesSkeleton(
     error: UNAVAILABLE_MSG,
     debugAvailable: false,
   };
+
+  if (!traceUpstreamBudget.take()) {
+    return { ...unavailable, error: UPSTREAM_BUSY_MSG, debugAvailable: true };
+  }
 
   try {
     const rpcResult = await makeDebugRpc("debug_traceTransaction", [

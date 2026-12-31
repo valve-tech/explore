@@ -6,6 +6,7 @@ import {
   makeDebugRpc,
 } from "./debugRpc.js";
 import { traceViaAnvilFork } from "./anvilFallback.js";
+import { UPSTREAM_BUSY_MSG, traceUpstreamBudget } from "./upstreamBudget.js";
 
 interface RawStructLogResult {
   structLogs?: Array<{
@@ -71,6 +72,10 @@ export async function traceTransactionOpcodes(
     };
   };
 
+  if (!traceUpstreamBudget.take()) {
+    return { steps: [], gas: 0, returnValue: "", error: UPSTREAM_BUSY_MSG, debugAvailable: true };
+  }
+
   try {
     const rpcResult = await makeDebugRpc("debug_traceTransaction", [
       hash,
@@ -79,9 +84,6 @@ export async function traceTransactionOpcodes(
 
     if (rpcResult.error) {
       if (isDebugUnavailable(rpcResult.error)) {
-        console.log(
-          `[tracer] debug RPC unavailable for opcodes, trying Anvil fork for ${hash}`,
-        );
         const anvilResult = await traceViaAnvilFork(hash, structLogConfig);
         if (anvilResult) {
           const result = parseStructLogs(anvilResult.result as RawStructLogResult);

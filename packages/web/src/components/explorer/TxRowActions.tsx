@@ -65,7 +65,7 @@ export default function TxRowActions({
         title="Debug this transaction"
         icon="heroicons:bug-ant"
         compact={compact}
-        onClick={(e) => handle(e, () => goto(toolPath(chainId, `/debugger/${hash}`)))}
+        onClick={(e) => handle(e, () => goto(toolPath(chainId, `/debugger/${hash}/calltree`)))}
       />
       <ActionIcon
         title="Simulate a fork from this transaction"

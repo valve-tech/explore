@@ -81,6 +81,8 @@ export interface TraceResponse {
   trace?: CallFrame;
   error?: string;
   debugAvailable?: boolean;
+  /** True when the server's trace budget is spent (a 503 with `busy`). */
+  busy?: boolean;
 }
 
 export interface OpcodeResponse {
@@ -136,6 +138,16 @@ async function parseError(res: Response): Promise<string> {
   }
 }
 
+/** The body as an object, or null when it is not a JSON object. */
+function parseJsonObject(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // API functions
 // ---------------------------------------------------------------------------
@@ -149,18 +161,13 @@ export async function fetchTrace(
 ): Promise<TraceResponse> {
   const res = await fetch(scoped(`${API_BASE}/tx/${hash}/trace`, chainId));
   if (!res.ok) {
-    const error = await parseError(res);
-    const body = (() => {
-      try {
-        return JSON.parse(error);
-      } catch {
-        return null;
-      }
-    })();
+    const text = await res.text();
+    const body = parseJsonObject(text);
     return {
       ok: false,
-      error: typeof body === "object" && body?.error ? body.error : error,
-      debugAvailable: typeof body === "object" ? body?.debugAvailable : undefined,
+      error: typeof body?.error === "string" ? body.error : text,
+      debugAvailable: typeof body?.debugAvailable === "boolean" ? body.debugAvailable : undefined,
+      busy: res.status === 503 && body?.busy === true,
     };
   }
   return (await res.json()) as TraceResponse;

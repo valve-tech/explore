@@ -63,12 +63,12 @@ describe("<NextStepsRail />", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("links the debugger step at the real /debugger/<hash> route for a revert", () => {
+  it("links the debugger step at the call tree of the real /debugger/<hash> route", () => {
     renderRail({ transaction: tx({ status: "reverted" }) });
     const link = screen.getByRole("link", {
-      name: /step through the revert in the opcode debugger/i,
+      name: /find the failing call in the debugger/i,
     });
-    expect(link).toHaveAttribute("href", `/eip155/369/debugger/${tx().hash}`);
+    expect(link).toHaveAttribute("href", `/eip155/369/debugger/${tx().hash}/calltree`);
   });
 
   it("adds a chain-scoped link to the sender for a failed transferFrom", () => {
@@ -113,16 +113,16 @@ describe("<NextStepsRail />", () => {
   it("puts a short name on the button and the sentence in the tooltip", () => {
     renderRail({ transaction: tx({ status: "reverted" }) });
     const link = screen.getByRole("link", {
-      name: /step through the revert in the opcode debugger/i,
+      name: /find the failing call in the debugger/i,
     });
     // The face is two or three words. The sentence lives in aria-label and,
     // on hover, in the tooltip — it is not laid out on the page.
-    expect(link).toHaveTextContent("Step through revert");
+    expect(link).toHaveTextContent("Find the revert");
     expect(link).not.toHaveTextContent("opcode debugger");
 
     fireEvent.mouseEnter(link.parentElement!);
     expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "Find the exact program counter where execution stopped",
+      "See which call reverted, and why",
     );
   });
 

@@ -122,16 +122,40 @@ export async function authMiddleware(
     return;
   }
 
-  const ip = req.ip ?? req.socket.remoteAddress ?? "unknown";
-  const bucketKey = `ip:${ip}`;
+  return ipRateLimit("ip", UNAUTHENTICATED_LIMIT)(req, res, next);
+}
 
-  if (isRateLimited(bucketKey, UNAUTHENTICATED_LIMIT)) {
-    res
-      .status(429)
-      .set("Retry-After", String(retryAfterSeconds(bucketKey)))
-      .json({ ok: false, error: "Rate limit exceeded" });
-    return;
-  }
+/**
+ * Build a middleware that caps requests per client IP per 60s window.
+ *
+ * Each `prefix` gets its own buckets, so a cap on one route never shares a
+ * count with another. A `limit` of 0 or less disables the cap.
+ *
+ * @param prefix - Bucket key prefix, for example `ip` or `trace`.
+ * @param limit - Maximum requests per window from one IP.
+ * @returns Express middleware that answers 429 with Retry-After once the cap is hit.
+ */
+export function ipRateLimit(
+  prefix: string,
+  limit: number,
+): (req: Request, res: Response, next: NextFunction) => void {
+  return (req, res, next) => {
+    if (limit <= 0) {
+      next();
+      return;
+    }
 
-  next();
+    const ip = req.ip ?? req.socket.remoteAddress ?? "unknown";
+    const bucketKey = `${prefix}:${ip}`;
+
+    if (isRateLimited(bucketKey, limit)) {
+      res
+        .status(429)
+        .set("Retry-After", String(retryAfterSeconds(bucketKey)))
+        .json({ ok: false, error: "Rate limit exceeded" });
+      return;
+    }
+
+    next();
+  };
 }

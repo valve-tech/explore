@@ -1,6 +1,10 @@
 import type { Hex } from "viem";
 import { chainClient } from "../chains/context.js";
 import { forkManager } from "../forkManager.js";
+import {
+  traceForkFallback,
+  type TraceForkFallbackSetting,
+} from "../../config/traceForkFallback.js";
 
 interface AnvilRpcResponse {
   result?: unknown;
@@ -32,13 +36,20 @@ async function makeAnvilRpc(
  * for cleanup 2 minutes after a successful trace — keeps the fork around
  * long enough that a follow-up structured-log trace can reuse it.
  *
- * Returns `null` on any failure path so the caller can fall through to
- * the BlockScout reconstruction.
+ * Every trace caller reaches the fork through this function, so the gate here
+ * covers all of them. When `setting` is `off` (`TRACE_FORK_FALLBACK=off`), it
+ * returns `null` before it touches the chain or starts a fork.
+ *
+ * Returns `null` on any failure path so the caller can report the trace as
+ * unavailable.
  */
 export async function traceViaAnvilFork(
   hash: string,
   tracerConfig: unknown,
+  setting: TraceForkFallbackSetting = traceForkFallback,
 ): Promise<{ result: unknown; rpcUrl: string; forkId: string } | null> {
+  if (setting === "off") return null;
+  console.log(`[tracer] debug RPC unavailable, starting Anvil fork for ${hash}`);
   try {
     const tx = await chainClient().getTransaction({ hash: hash as Hex });
     if (!tx || !tx.blockNumber) return null;

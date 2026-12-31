@@ -106,12 +106,12 @@ export function nextStepsFor(
   if (facts.status === "reverted") {
     const debug: NextStep = {
       id: "debug",
-      short: "Step through revert",
+      short: "Find the revert",
       primary: true,
       icon: "heroicons:bug-ant",
-      label: "Step through the revert in the opcode debugger",
-      sub: "Find the exact program counter where execution stopped",
-      to: toolPath(chainId, `/debugger/${facts.hash}`),
+      label: "Find the failing call in the debugger",
+      sub: "See which call reverted, and why",
+      to: toolPath(chainId, `/debugger/${facts.hash}/calltree`),
     };
 
     if (facts.hasFailedTransferFrom) {

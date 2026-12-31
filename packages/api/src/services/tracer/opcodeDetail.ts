@@ -5,6 +5,7 @@ import {
   makeDebugRpc,
 } from "./debugRpc.js";
 import { traceViaAnvilFork } from "./anvilFallback.js";
+import { UPSTREAM_BUSY_MSG, traceUpstreamBudget } from "./upstreamBudget.js";
 import { chainScopedTraceKey } from "./cache.js";
 
 interface RawDetailResult {
@@ -96,6 +97,9 @@ export async function getOpcodeDetail(
 ): Promise<StepDetailResult> {
   const key = chainScopedTraceKey(hash);
   let full = lruGet(key);
+  if (!full && !traceUpstreamBudget.take()) {
+    return { detail: {}, error: UPSTREAM_BUSY_MSG, debugAvailable: true };
+  }
   if (!full) {
     const loaded = await loadFullDetail(hash);
     if (!loaded) {

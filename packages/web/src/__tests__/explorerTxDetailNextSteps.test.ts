@@ -174,7 +174,7 @@ describe("nextStepsFor", () => {
     );
     expect(steps.map((s) => s.id)).toEqual(["debug", "resimulate", "alert"]);
     expect(steps[0]?.primary).toBe(true);
-    expect(steps[0]?.to).toBe(`/eip155/369/debugger/${HASH}`);
+    expect(steps[0]?.to).toBe(`/eip155/369/debugger/${HASH}/calltree`);
     expect(steps[1]?.to).toBe("/eip155/369/simulate");
     expect(steps[2]?.to).toBe("/eip155/369/monitoring");
   });

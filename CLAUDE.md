@@ -134,6 +134,10 @@ npm run dev:web                # Frontend only
 | `ETH_RPC_URL` / `PULSECHAIN_V4_RPC_URL` / `SEPOLIA_RPC_URL` | (derived from `PULSECHAIN_RPC_URL`) | Per-chain override, when a chain shouldn't reuse the PulseChain key/host |
 | `DEBUG_RPC_URL` | (falls back to `PULSECHAIN_RPC_URL`) | Debug-enabled node for traces. **Chain 369 only** — every other chain uses its plain `rpcUrl` for `debug_*`, so the debugger there is only as capable as that endpoint |
 | `DEBUG_RPC_BEARER` | (none) | `Authorization: Bearer` for a header-gated debug node. Silently 401s into "debug unavailable" if the node needs it and this is unset |
+| `TRACE_FORK_FALLBACK` | `on` | `off` stops trace routes from starting an Anvil fork when the node refuses `debug_*`. Those routes then return the debug-unavailable result. Production sets `off`, because a fork is an uncapped process. Any other value fails at startup |
+| `TRACE_RATE_LIMIT_PER_MINUTE` | `30` | Per-IP cap for `GET /api/debug/tx/:hash/trace`, per 60 seconds. Counts every request, cached or not. `0` disables it. Separate from `API_UNAUTH_RATE_LIMIT` |
+| `TRACE_UPSTREAM_PER_MINUTE` | `120` | Process-wide cap on uncached upstream `debug_*` calls, per 60 seconds, across every client. Past the cap, trace routes answer "busy, try again shortly". `0` disables it |
+| `TRUST_PROXY` | (unset) | Express `trust proxy`: a hop count (`1`) or a trust list (`loopback, uniquelocal`). Unset trusts no forwarded header. Never `true`. Production needs Caddy to forward the real client address (Cloudflare's `CF-Connecting-IP`) as `X-Forwarded-For`; the valve session owns that. Without it, every visitor shares one per-IP rate-limit bucket |
 | `BLOCKSCOUT_API_URL` | `https://api.scan.pulsechain.com/api` | Verified-source fallback only (Sourcify is primary; explorer data is RPC + chifra) |
 
 Local `.env` is auto-loaded by `dotenv/config` in `packages/api/src/index.ts`. `.env` is gitignored — never commit private RPC URLs or tokens.

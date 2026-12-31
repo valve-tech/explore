@@ -14,6 +14,10 @@ import {
 } from "../services/tracer.js";
 import { profileGas, profileOpcodes } from "../services/gasProfiler.js";
 import { ApiError, asyncRoute, respond } from "../lib/respond.js";
+import { ipRateLimit } from "../middleware/auth.js";
+import { traceRateLimitPerMinute } from "../config/traceRateLimit.js";
+import { traceFailureStatus } from "../services/tracer/traceFailure.js";
+import { traceUpstreamBudget } from "../services/tracer/upstreamBudget.js";
 import { traceCallSchema, opcodeDetailQuerySchema } from "./debugger/schemas.js";
 
 const router = Router();
@@ -37,15 +41,19 @@ function requireHash(raw: string | string[] | undefined): string {
 
 router.get(
   "/tx/:hash/trace",
+  ipRateLimit("trace", traceRateLimitPerMinute),
   asyncRoute(async (req: Request, res: Response) => {
     const hash = requireHash(req.params.hash);
     const result = await traceTransaction(hash);
 
+    if (result.busy) {
+      res.set("Retry-After", String(traceUpstreamBudget.retryAfterSeconds()));
+    }
     if (!result.trace) {
       throw new ApiError(
-        result.debugAvailable ? 500 : 503,
+        traceFailureStatus(result),
         result.error ?? "Failed to obtain call trace",
-        { debugAvailable: result.debugAvailable },
+        { debugAvailable: result.debugAvailable, busy: result.busy === true },
       );
     }
 

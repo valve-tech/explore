@@ -33,6 +33,8 @@ import { ErrorPanel } from "./DebuggerView/ErrorPanel";
 import { EmptyState } from "./DebuggerView/EmptyState";
 import { NoDataPanel } from "./DebuggerView/NoDataPanel";
 import { Tabs, type DebugTab } from "./DebuggerView/Tabs";
+import { closedFeatureMessage } from "./DebuggerView/closedFeatureMessage";
+import { isClosedFeature } from "../../lib/visitorError";
 
 interface DebuggerData {
   callTrace: CallFrame | null;
@@ -42,6 +44,12 @@ interface DebuggerData {
   targetAddress: string | null;
   debugAvailable: boolean;
   error: string | null;
+  /** Why the gas profile is missing, when the request failed. */
+  gasError: string | null;
+  /** Why the opcode stream is missing, when the request failed. */
+  opcodeError: string | null;
+  /** True when the call tree was refused because the trace budget is spent. */
+  traceBusy: boolean;
 }
 
 /**
@@ -70,6 +78,9 @@ async function fetchDebuggerData(
     targetAddress: null,
     debugAvailable: false,
     error: null,
+    gasError: null,
+    opcodeError: null,
+    traceBusy: false,
   };
 
   if (traceRes.ok && traceRes.trace) {
@@ -78,15 +89,22 @@ async function fetchDebuggerData(
     data.targetAddress = traceRes.trace.to || null;
   } else {
     data.debugAvailable = traceRes.debugAvailable ?? false;
+    data.traceBusy = traceRes.busy === true;
     if (traceRes.error) data.error = traceRes.error;
   }
 
   if (gasRes.ok && gasRes.gasProfile) {
     data.gasProfile = gasRes.gasProfile;
     if (gasRes.opcodeProfile) data.opcodeProfile = gasRes.opcodeProfile;
+  } else {
+    data.gasError = gasRes.error ?? null;
   }
 
-  if (opcodeRes.ok && opcodeRes.steps) data.opcodeSteps = opcodeRes.steps;
+  if (opcodeRes.ok && opcodeRes.steps) {
+    data.opcodeSteps = opcodeRes.steps;
+  } else {
+    data.opcodeError = opcodeRes.error ?? null;
+  }
 
   return data;
 }
@@ -107,11 +125,9 @@ export default function DebuggerView() {
   const validUrlHash = urlHash && isValidTxHash(urlHash) ? urlHash : null;
 
   // The active tab lives in the URL so deep-links are shareable
-  // (/debugger/0xabc/gas opens the gas profile). Default tab ("debugger") is
-  // canonicalized to the bare /debugger/0xabc URL — no need for a path suffix
-  // when it's the default. Invalid tabs in the URL silently fall back.
-  const activeTab: DebugTab =
-    urlTab && VALID_TABS.has(urlTab as DebugTab) ? (urlTab as DebugTab) : "debugger";
+  // (/debugger/0xabc/gas opens the gas profile). Invalid tabs in the URL
+  // silently fall back. The default tab is chosen once the data is known (see
+  // `activeTab` below).
   const setActiveTab = useCallback(
     (tab: DebugTab) => {
       if (!validUrlHash) return;
@@ -177,6 +193,13 @@ export default function DebuggerView() {
     data?.error ?? (query.error instanceof Error ? query.error.message : null);
   const debugAvailable = data?.debugAvailable ?? null;
 
+  // A public site can close the opcode routes while the call tree still works.
+  // Then the bare URL opens the call tree, not a tab that can only say "closed".
+  const opcodesClosed = !!data?.opcodeError && isClosedFeature(data.opcodeError);
+  const defaultTab: DebugTab = opcodesClosed ? "calltree" : "debugger";
+  const activeTab: DebugTab =
+    urlTab && VALID_TABS.has(urlTab as DebugTab) ? (urlTab as DebugTab) : defaultTab;
+
   const callTrace = data?.callTrace ?? null;
   const gasProfile = data?.gasProfile ?? null;
   const opcodeProfile = data?.opcodeProfile ?? null;
@@ -228,6 +251,7 @@ export default function DebuggerView() {
         <ErrorPanel
           error={error}
           debugAvailable={debugAvailable}
+          busy={data?.traceBusy ?? false}
           transactionPath={validUrlHash && scanPath("tx", validUrlHash, chainId)}
         />
       )}
@@ -258,13 +282,23 @@ export default function DebuggerView() {
                 rawLogs={txContext.data?.rawLogs}
               />
             ) : (
-              <NoDataPanel message="Step debugger requires opcode trace data. A debug-enabled node is needed." />
+              <NoDataPanel
+                message={closedFeatureMessage(
+                  data?.opcodeError ?? null,
+                  "Opcode traces are",
+                  "Step debugger requires opcode trace data. A debug-enabled node is needed.",
+                )}
+              />
             )
           )}
 
           {activeTab === "calltree" && (
             normalizedTrace ? (
-              <CallTree frame={normalizedTrace} />
+              // The tree's rows keep their addresses on one line, so a narrow
+              // phone scrolls the panel itself, never the page.
+              <div className="overflow-x-auto">
+                <CallTree frame={normalizedTrace} />
+              </div>
             ) : (
               <NoDataPanel message="Call tree data is not available for this transaction." />
             )
@@ -286,7 +320,13 @@ export default function DebuggerView() {
                   opcodeProfile={opcodeProfile}
                 />
               ) : (
-                <NoDataPanel message="Gas profile data is not available for this transaction." />
+                <NoDataPanel
+                  message={closedFeatureMessage(
+                    data?.gasError ?? null,
+                    "Gas profiles are",
+                    "Gas profile data is not available for this transaction.",
+                  )}
+                />
               )}
             </div>
           )}
@@ -295,7 +335,13 @@ export default function DebuggerView() {
             normalizedSteps.length > 0 ? (
               <OpcodeViewer steps={normalizedSteps} />
             ) : (
-              <NoDataPanel message="Opcode trace data is not available for this transaction." />
+              <NoDataPanel
+                message={closedFeatureMessage(
+                  data?.opcodeError ?? null,
+                  "Opcode traces are",
+                  "Opcode trace data is not available for this transaction.",
+                )}
+              />
             )
           )}
         </div>

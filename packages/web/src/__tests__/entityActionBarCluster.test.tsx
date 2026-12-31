@@ -35,7 +35,7 @@ describe("<EntityActionBar />", () => {
     expect(screen.getByText("Debug")).toBeInTheDocument();
     expect(screen.getByText("Fork from here")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Debug"));
-    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}/calltree`);
   });
 
   it("keeps the tools on the chain of the page", () => {
@@ -83,7 +83,7 @@ describe("<EntityActionBar />", () => {
     );
     const debug = screen.getByRole("button", { name: "Debug" });
     fireEvent.click(debug);
-    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}`);
+    expect(navigate).toHaveBeenCalledWith(`/eip155/369/debugger/${TX}/calltree`);
     // CopyButton present with the tx-specific title
     expect(
       screen.getByRole("button", { name: "Copy tx hash" }),
