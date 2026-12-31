@@ -22,6 +22,8 @@ export interface CallTraceResult {
   trace: CallFrame | null;
   error: string | null;
   debugAvailable: boolean;
+  /** True when the process-wide upstream budget was spent, so no trace was attempted. */
+  busy?: boolean;
 }
 
 export interface OpcodeStep {

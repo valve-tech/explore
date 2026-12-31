@@ -49,6 +49,7 @@ export async function traceViaAnvilFork(
   setting: TraceForkFallbackSetting = traceForkFallback,
 ): Promise<{ result: unknown; rpcUrl: string; forkId: string } | null> {
   if (setting === "off") return null;
+  console.log(`[tracer] debug RPC unavailable, starting Anvil fork for ${hash}`);
   try {
     const tx = await chainClient().getTransaction({ hash: hash as Hex });
     if (!tx || !tx.blockNumber) return null;

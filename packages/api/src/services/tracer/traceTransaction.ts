@@ -3,6 +3,7 @@ import { chainScopedTraceKey, getCachedTrace, setCachedTrace } from "./cache.js"
 import { isDebugUnavailable, makeDebugRpc } from "./debugRpc.js";
 import { traceViaAnvilFork } from "./anvilFallback.js";
 import { dedupePromise } from "../../lib/dedupePromise.js";
+import { UPSTREAM_BUSY_MSG, traceUpstreamBudget } from "./upstreamBudget.js";
 
 /**
  * In-flight call-tree traces, keyed by (chain, lowercased tx hash). The Postgres
@@ -45,6 +46,10 @@ async function runTrace(hash: string): Promise<CallTraceResult> {
     return { trace: cached, error: null, debugAvailable: true };
   }
 
+  if (!traceUpstreamBudget.take()) {
+    return { trace: null, error: UPSTREAM_BUSY_MSG, debugAvailable: true, busy: true };
+  }
+
   const tracerConfig = {
     tracer: "callTracer",
     tracerConfig: { withLog: false },
@@ -58,9 +63,6 @@ async function runTrace(hash: string): Promise<CallTraceResult> {
 
     if (rpcResult.error) {
       if (isDebugUnavailable(rpcResult.error)) {
-        console.log(
-          `[tracer] debug RPC unavailable, trying Anvil fork for ${hash}`,
-        );
         const anvilResult = await traceViaAnvilFork(hash, tracerConfig);
         if (anvilResult) {
           const trace = anvilResult.result as CallFrame;
