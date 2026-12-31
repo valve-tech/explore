@@ -1,8 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { encodeErrorResult, parseAbi, type Abi } from "viem";
+import { encodeErrorResult, parseAbi, type Abi, type Hex } from "viem";
 import {
   createRevertLookup,
+  MAX_REASON_CHARACTERS,
+  MAX_REVERT_DATA_BYTES,
+  MAX_SIGNATURE_CANDIDATES,
   revertReasonOf,
   revertReasonsByFrame,
   type RevertLookup,
@@ -108,6 +111,43 @@ describe("revertReasonOf, custom errors", () => {
       await revertReasonOf({ error, output, to: token }, noLookup),
       "custom error 0xe450d38c",
     );
+  });
+});
+
+describe("revertReasonOf, limits", () => {
+  it("does not decode revert data over the size limit, and makes no lookup", async () => {
+    const deps = silentDeps();
+    deps.fetchAbi = async () => {
+      deps.abiCalls += 1;
+      return erc20;
+    };
+    deps.lookupSignatures = async () => {
+      deps.signatureCalls += 1;
+      return [signature];
+    };
+    const oversize = `${selector}${"00".repeat(MAX_REVERT_DATA_BYTES + 1 - 4)}` as Hex;
+    const frame = { error, output: oversize, to: token };
+    assert.equal(await revertReasonOf(frame, lookupFrom(deps)), "custom error 0xe450d38c");
+    assert.equal(deps.abiCalls, 0);
+    assert.equal(deps.signatureCalls, 0);
+  });
+
+  it("tries only the first candidates of a selector", async () => {
+    const wrong = Array.from({ length: MAX_SIGNATURE_CANDIDATES }, (_, index) => `wrong${index}(uint256)`);
+    const beyond = [...wrong, signature];
+    const reasonFor = (candidates: string[]) =>
+      revertReasonOf({ error, output: insufficient, to: token }, lookupFrom({ ...silentDeps(), lookupSignatures: async () => candidates }));
+    assert.equal(await reasonFor(beyond), "custom error 0xe450d38c");
+    assert.equal(await reasonFor([...wrong.slice(1), signature]), named);
+  });
+
+  it("trims a long Error(string) message and marks the cut", async () => {
+    const message = "x".repeat(MAX_REASON_CHARACTERS * 2);
+    const output = encodeErrorResult({ abi: standard, errorName: "Error", args: [message] });
+    const reason = await revertReasonOf({ error, output }, noLookup);
+    assert.equal(reason?.length, MAX_REASON_CHARACTERS);
+    assert.equal(reason?.endsWith("…"), true);
+    assert.equal(reason?.startsWith("xxx"), true);
   });
 });
 

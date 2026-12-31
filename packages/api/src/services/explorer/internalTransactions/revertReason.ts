@@ -10,6 +10,19 @@ import { lookupSelector } from "../../signatures.js";
 import type { CallFrame } from "../../tracer.js";
 
 /**
+ * Revert data is attacker-controlled. Dynamic arrays in ABI encoding can point
+ * many offsets at one blob, so a small input decodes to a large output. Data
+ * over this many bytes is never decoded as a custom error.
+ */
+export const MAX_REVERT_DATA_BYTES = 4096;
+
+/** Signature candidates tried for one selector, in registry order. */
+export const MAX_SIGNATURE_CANDIDATES = 5;
+
+/** Longest reason returned, in characters. A longer one ends in "…". */
+export const MAX_REASON_CHARACTERS = 512;
+
+/**
  * The lookups a revert reason can need. Build one per request with
  * `createRevertLookup`, so a trace with many identical reverts asks once.
  */
@@ -87,6 +100,20 @@ export async function revertReasonOf(
   frame: Pick<CallFrame, "error" | "output" | "to">,
   lookup: RevertLookup,
 ): Promise<string | null> {
+  const reason = await reasonWithoutLimit(frame, lookup);
+  return reason === null ? null : trimReason(reason);
+}
+
+/** Cut a reason to `MAX_REASON_CHARACTERS`, marking the cut with "…". */
+export function trimReason(reason: string): string {
+  if (reason.length <= MAX_REASON_CHARACTERS) return reason;
+  return `${reason.slice(0, MAX_REASON_CHARACTERS - 1)}…`;
+}
+
+async function reasonWithoutLimit(
+  frame: Pick<CallFrame, "error" | "output" | "to">,
+  lookup: RevertLookup,
+): Promise<string | null> {
   if (!frame.error) return null;
   const data = (frame.output ?? "0x") as Hex;
   if (data.length < 10) {
@@ -96,6 +123,11 @@ export async function revertReasonOf(
   if (standard) return standard.reason;
   const named = await namedCustomError(data, frame.to, lookup);
   return named ?? `custom error ${data.slice(0, 10)}`;
+}
+
+/** True when revert data is too large to decode as a custom error. */
+function exceedsDecodeLimit(data: Hex): boolean {
+  return (data.length - 2) / 2 > MAX_REVERT_DATA_BYTES;
 }
 
 /**
@@ -138,6 +170,7 @@ async function namedCustomError(
   address: string | undefined,
   lookup: RevertLookup,
 ): Promise<string | null> {
+  if (exceedsDecodeLimit(data)) return null;
   const abi = address ? await lookup.abiFor(address) : null;
   const fromAbi = abi ? decodeWithAbi(data, abi) : null;
   if (fromAbi) return fromAbi;
@@ -157,7 +190,7 @@ function decodeWithAbi(data: Hex, abi: Abi): string | null {
 
 /** The first candidate that decodes the data. A candidate that does not parse is skipped. */
 function firstDecodedSignature(data: Hex, textSignatures: readonly string[]): string | null {
-  for (const textSignature of textSignatures) {
+  for (const textSignature of textSignatures.slice(0, MAX_SIGNATURE_CANDIDATES)) {
     const item = parseErrorSignature(textSignature);
     const decoded = item ? decodeWithAbi(data, [item]) : null;
     if (decoded) return decoded;
