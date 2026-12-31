@@ -5,7 +5,7 @@ import {
   type InternalTransactionView,
 } from "./internalTransactions/transforms.js";
 import {
-  createRevertLookup,
+  prefetchRevertLookup,
   revertReasonsByFrame,
 } from "./internalTransactions/revertReason.js";
 import {
@@ -78,9 +78,9 @@ export async function getInternalTransactions(
   if (isTraceUnavailable(root)) return unavailable();
 
   // Each reason may name a custom error from its contract's ABI or the
-  // signature registry. One lookup object serves the whole trace, so repeated
-  // reverts share one fetch per contract and per selector.
-  const reasons = await revertReasonsByFrame(root, createRevertLookup());
+  // signature registry. Every lookup is resolved once for the whole trace
+  // before any reason is decoded.
+  const reasons = revertReasonsByFrame(root, await prefetchRevertLookup(root));
   const rows = flattenInternalCalls(root, reasons);
 
   // Best-effort function names for the call tree. The lookup is cached and

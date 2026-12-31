@@ -1,12 +1,8 @@
-import {
-  decodeErrorResult,
-  parseAbiItem,
-  type Abi,
-  type Hex,
-} from "viem";
+import { decodeErrorResult, parseAbiItem, type Abi, type Hex } from "viem";
+import { mapWithConcurrency } from "../../../lib/mapWithConcurrency.js";
 import { currentChainId } from "../../chains/context.js";
 import { fetchAbi } from "../../decoder/fetchAbi.js";
-import { lookupSelector } from "../../signatures.js";
+import { lookupSelectors } from "../../signatures.js";
 import type { CallFrame } from "../../tracer.js";
 
 /**
@@ -23,68 +19,119 @@ export const MAX_SIGNATURE_CANDIDATES = 5;
 export const MAX_REASON_CHARACTERS = 512;
 
 /**
- * The lookups a revert reason can need. Build one per request with
- * `createRevertLookup`, so a trace with many identical reverts asks once.
+ * Distinct contract addresses and selectors resolved for one trace. A key past
+ * this budget is not looked up, so its calls keep the bare selector.
+ */
+export const MAX_DISTINCT_LOOKUPS_PER_TRACE = 20;
+
+/** ABI fetches in flight at once for one trace. */
+export const MAX_CONCURRENT_ABI_FETCHES = 4;
+
+/**
+ * The answers a trace's revert reasons need. Built once by
+ * `prefetchRevertLookup`, then read synchronously, so no call waits on a
+ * network.
  */
 export interface RevertLookup {
-  /** The verified ABI of the contract at `address` on the active chain, or null. */
-  abiFor(address: string): Promise<Abi | null>;
+  /** The verified ABI of the contract at `address` on the chain the trace ran on, or null. */
+  abiFor(address: string): Abi | null;
   /** Candidate text signatures, such as `ERC20InsufficientBalance(address,uint256,uint256)`, for a selector. */
-  signaturesFor(selector: string): Promise<string[]>;
+  signaturesFor(selector: string): string[];
 }
 
-/** The outside sources a `RevertLookup` reads. Injected so the tests run offline. */
+/** The outside sources a prefetch reads. Injected so the tests run offline. */
 export interface RevertLookupDeps {
   fetchAbi: (address: string) => Promise<Abi | null>;
-  lookupSignatures: (selector: string) => Promise<string[]>;
+  /** Candidate text signatures for each selector, keyed by lowercase selector. */
+  lookupSignatures: (selectors: string[]) => Promise<Record<string, string[]>>;
 }
 
 const defaultDeps: RevertLookupDeps = {
-  fetchAbi: (address) => fetchAbi(address),
-  lookupSignatures: async (selector) => {
+  fetchAbi: async (address) => {
     try {
-      const matches = await lookupSelector(selector, "function");
-      return matches.map((match) => match.textSignature);
+      return await fetchAbi(address);
     } catch {
-      return []; // The selector source is down, so the reason keeps its selector.
+      return null;
+    }
+  },
+  lookupSignatures: async (selectors) => {
+    try {
+      const matches = await lookupSelectors(selectors);
+      return Object.fromEntries(
+        Object.entries(matches).map(([selector, list]) => [
+          selector,
+          list.map((match) => match.textSignature),
+        ]),
+      );
+    } catch {
+      return {}; // The selector source is down, so reasons keep their selectors.
     }
   },
 };
 
 /**
- * A lookup that shares each answer across the calls of one request.
- *
- * The ABI key carries the chain id, because the same address can be a
- * different contract on another chain. The selector key needs no chain: the
- * signature registry is the same for every chain.
+ * Resolve every ABI and signature a trace's custom errors can need, in one
+ * pass before any decoding. Distinct keys are collected first, capped at
+ * `MAX_DISTINCT_LOOKUPS_PER_TRACE`, then resolved: selectors in one batch, ABIs
+ * with at most `MAX_CONCURRENT_ABI_FETCHES` in flight. The ABI keys carry the
+ * active chain id.
  */
-export function createRevertLookup(
+export async function prefetchRevertLookup(
+  root: CallFrame,
   deps: RevertLookupDeps = defaultDeps,
-): RevertLookup {
-  const abis = new Map<string, Promise<Abi | null>>();
-  const signatures = new Map<string, Promise<string[]>>();
+): Promise<RevertLookup> {
+  const chainId = currentChainId();
+  const keys = distinctLookupKeys(allFrames(root), chainId);
+  const [abiEntries, signatureMap] = await Promise.all([
+    mapWithConcurrency([...keys.addresses], MAX_CONCURRENT_ABI_FETCHES, async ([key, address]) => ({
+      key,
+      abi: await deps.fetchAbi(address),
+    })),
+    deps.lookupSignatures([...keys.selectors]),
+  ]);
+  const abis = new Map(abiEntries.map(({ key, abi }) => [key, abi]));
+  const signatures = new Map(Object.entries(signatureMap));
   return {
-    abiFor: (address) =>
-      memoize(abis, `${currentChainId()}:${address.toLowerCase()}`, () =>
-        deps.fetchAbi(address),
-      ),
-    signaturesFor: (selector) =>
-      memoize(signatures, selector.toLowerCase(), () =>
-        deps.lookupSignatures(selector),
-      ),
+    abiFor: (address) => abis.get(addressKey(chainId, address)) ?? null,
+    signaturesFor: (selector) => signatures.get(selector.toLowerCase()) ?? [],
   };
 }
 
-function memoize<T>(
-  cache: Map<string, Promise<T>>,
-  key: string,
-  load: () => Promise<T>,
-): Promise<T> {
-  const existing = cache.get(key);
-  if (existing) return existing;
-  const promise = load();
-  cache.set(key, promise);
-  return promise;
+interface LookupKeys {
+  /** ABI key (chain and address) mapped to the address to fetch. */
+  addresses: Map<string, string>;
+  selectors: Set<string>;
+}
+
+function distinctLookupKeys(frames: CallFrame[], chainId: number): LookupKeys {
+  const addresses = new Map<string, string>();
+  const selectors = new Set<string>();
+  const admitted = (): number => addresses.size + selectors.size;
+  for (const frame of frames) {
+    const data = customErrorData(frame);
+    if (!data) continue;
+    const selector = data.slice(0, 10).toLowerCase();
+    const key = addressKey(chainId, frame.to ?? "");
+    if (frame.to && !addresses.has(key) && admitted() < MAX_DISTINCT_LOOKUPS_PER_TRACE) {
+      addresses.set(key, frame.to);
+    }
+    if (!selectors.has(selector) && admitted() < MAX_DISTINCT_LOOKUPS_PER_TRACE) {
+      selectors.add(selector);
+    }
+  }
+  return { addresses, selectors };
+}
+
+function addressKey(chainId: number, address: string): string {
+  return `${chainId}:${address.toLowerCase()}`;
+}
+
+/**
+ * Cut a reason to `MAX_REASON_CHARACTERS`, marking the cut with "…".
+ */
+export function trimReason(reason: string): string {
+  if (reason.length <= MAX_REASON_CHARACTERS) return reason;
+  return `${reason.slice(0, MAX_REASON_CHARACTERS - 1)}…`;
 }
 
 /**
@@ -96,24 +143,35 @@ function memoize<T>(
  * that decodes the data. Failing both, its selector is all that can be said.
  * A failure that returns no data, such as "out of gas", is named by the node.
  */
-export async function revertReasonOf(
+export function revertReasonOf(
   frame: Pick<CallFrame, "error" | "output" | "to">,
   lookup: RevertLookup,
-): Promise<string | null> {
-  const reason = await reasonWithoutLimit(frame, lookup);
+): string | null {
+  const reason = reasonWithoutLimit(frame, lookup);
   return reason === null ? null : trimReason(reason);
 }
 
-/** Cut a reason to `MAX_REASON_CHARACTERS`, marking the cut with "…". */
-export function trimReason(reason: string): string {
-  if (reason.length <= MAX_REASON_CHARACTERS) return reason;
-  return `${reason.slice(0, MAX_REASON_CHARACTERS - 1)}…`;
+/**
+ * The revert reason of every call in a trace, keyed by frame. The root is
+ * included, because its reason is the transaction's own.
+ */
+export function revertReasonsByFrame(
+  root: CallFrame,
+  lookup: RevertLookup,
+): Map<CallFrame, string | null> {
+  return new Map(
+    allFrames(root).map((frame) => [frame, revertReasonOf(frame, lookup)]),
+  );
 }
 
-async function reasonWithoutLimit(
+function allFrames(root: CallFrame): CallFrame[] {
+  return [root, ...(root.calls ?? []).flatMap(allFrames)];
+}
+
+function reasonWithoutLimit(
   frame: Pick<CallFrame, "error" | "output" | "to">,
   lookup: RevertLookup,
-): Promise<string | null> {
+): string | null {
   if (!frame.error) return null;
   const data = (frame.output ?? "0x") as Hex;
   if (data.length < 10) {
@@ -121,34 +179,21 @@ async function reasonWithoutLimit(
   }
   const standard = decodeStandardError(data);
   if (standard) return standard.reason;
-  const named = await namedCustomError(data, frame.to, lookup);
+  const named = namedCustomError(data, frame.to, lookup);
   return named ?? `custom error ${data.slice(0, 10)}`;
+}
+
+/** The data of a call that reverted with a custom error, or null when it needs no custom decode. */
+function customErrorData(frame: Pick<CallFrame, "error" | "output">): Hex | null {
+  if (!frame.error) return null;
+  const data = (frame.output ?? "0x") as Hex;
+  if (data.length < 10 || exceedsDecodeLimit(data)) return null;
+  return decodeStandardError(data) ? null : data;
 }
 
 /** True when revert data is too large to decode as a custom error. */
 function exceedsDecodeLimit(data: Hex): boolean {
   return (data.length - 2) / 2 > MAX_REVERT_DATA_BYTES;
-}
-
-/**
- * The revert reason of every call in a trace, keyed by frame. The root is
- * included, because its reason is the transaction's own.
- */
-export async function revertReasonsByFrame(
-  root: CallFrame,
-  lookup: RevertLookup,
-): Promise<Map<CallFrame, string | null>> {
-  const frames = allFrames(root);
-  const reasons = await Promise.all(
-    frames.map((frame) => revertReasonOf(frame, lookup)),
-  );
-  return new Map<CallFrame, string | null>(
-    frames.map((frame, index) => [frame, reasons[index] ?? null]),
-  );
-}
-
-function allFrames(root: CallFrame): CallFrame[] {
-  return [root, ...(root.calls ?? []).flatMap(allFrames)];
 }
 
 /** `{ reason }` for revert data viem knows, or null for a custom error. */
@@ -165,16 +210,16 @@ function decodeStandardError(data: Hex): { reason: string | null } | null {
   }
 }
 
-async function namedCustomError(
+function namedCustomError(
   data: Hex,
   address: string | undefined,
   lookup: RevertLookup,
-): Promise<string | null> {
+): string | null {
   if (exceedsDecodeLimit(data)) return null;
-  const abi = address ? await lookup.abiFor(address) : null;
+  const abi = address ? lookup.abiFor(address) : null;
   const fromAbi = abi ? decodeWithAbi(data, abi) : null;
   if (fromAbi) return fromAbi;
-  return firstDecodedSignature(data, await lookup.signaturesFor(data.slice(0, 10)));
+  return firstDecodedSignature(data, lookup.signaturesFor(data.slice(0, 10)));
 }
 
 /** `Name(arg, arg)` for data the ABI covers, or null when it does not. */

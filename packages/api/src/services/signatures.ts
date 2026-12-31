@@ -161,6 +161,15 @@ async function cacheSignatures(
 // Negative cache for selectors with no matches (TTL: 1 hour)
 const SIG_NOT_FOUND = new Map<string, number>();
 const SIG_NOT_FOUND_TTL = 60 * 60 * 1000;
+/** Oldest entries leave first, so a stream of unknown selectors cannot grow the map without bound. */
+const SIG_NOT_FOUND_MAX_ENTRIES = 10_000;
+
+function rememberNotFound(selector: string): void {
+  SIG_NOT_FOUND.set(selector, Date.now());
+  if (SIG_NOT_FOUND.size <= SIG_NOT_FOUND_MAX_ENTRIES) return;
+  const oldest = SIG_NOT_FOUND.keys().next().value;
+  if (oldest !== undefined) SIG_NOT_FOUND.delete(oldest);
+}
 
 /**
  * Look up function/event signatures by their 4-byte selector.
@@ -199,7 +208,7 @@ export async function lookupSelector(
     await cacheSignatures(normalized, sigType, signatures);
     SIG_NOT_FOUND.delete(normalized);
   } else {
-    SIG_NOT_FOUND.set(normalized, Date.now());
+    rememberNotFound(normalized);
   }
 
   return signatures.map((sig) => ({

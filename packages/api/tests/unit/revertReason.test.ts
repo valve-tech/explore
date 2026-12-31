@@ -1,11 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { encodeErrorResult, parseAbi, type Abi, type Hex } from "viem";
+import { encodeErrorResult, parseAbi, type Hex } from "viem";
 import {
-  createRevertLookup,
+  MAX_DISTINCT_LOOKUPS_PER_TRACE,
   MAX_REASON_CHARACTERS,
   MAX_REVERT_DATA_BYTES,
   MAX_SIGNATURE_CANDIDATES,
+  prefetchRevertLookup,
   revertReasonOf,
   revertReasonsByFrame,
   type RevertLookup,
@@ -30,156 +31,181 @@ const insufficient = encodeErrorResult({
 });
 const named = `ERC20InsufficientBalance(${holder}, 5, 10)`;
 
+interface CountingDeps extends RevertLookupDeps {
+  abiCalls: number;
+  signatureCalls: number;
+}
+
 /** Deps that answer nothing, and count how often each source is asked. */
-function silentDeps(): RevertLookupDeps & { abiCalls: number; signatureCalls: number } {
-  const deps = {
+function silentDeps(): CountingDeps {
+  const deps: CountingDeps = {
     abiCalls: 0,
     signatureCalls: 0,
-    fetchAbi: async (): Promise<Abi | null> => {
+    fetchAbi: async () => {
       deps.abiCalls += 1;
       return null;
     },
-    lookupSignatures: async (): Promise<string[]> => {
+    lookupSignatures: async () => {
       deps.signatureCalls += 1;
-      return [];
+      return {};
     },
   };
   return deps;
 }
 
-function lookupFrom(deps: RevertLookupDeps): RevertLookup {
-  return createRevertLookup(deps);
+/** A lookup resolved from the calls in `frames`. */
+function lookupOf(frames: CallFrame[], deps: RevertLookupDeps): Promise<RevertLookup> {
+  return prefetchRevertLookup({ calls: frames } as CallFrame, deps);
 }
 
-const noLookup = lookupFrom(silentDeps());
+/** A failed call to `address` with the given revert data. */
+function revertedAt(address: string, output: string): CallFrame {
+  return { error, output, to: address } as CallFrame;
+}
+
+/** The selector every frame of this function uses, padded to the given length in bytes. */
+function paddedCustomError(sel: string, bytes: number): Hex {
+  return `${sel}${"00".repeat(bytes - 4)}` as Hex;
+}
+
+const emptyLookup = lookupOf([], silentDeps());
 
 describe("revertReasonOf, built-in errors", () => {
   it("reads the message of a require", async () => {
     const message = "PulseXRouter: INSUFFICIENT_OUTPUT_AMOUNT";
     const output = encodeErrorResult({ abi: standard, errorName: "Error", args: [message] });
-    assert.equal(await revertReasonOf({ error, output }, noLookup), message);
+    assert.equal(revertReasonOf({ error, output }, await emptyLookup), message);
   });
 
   it("names a panic by its code", async () => {
     const output = encodeErrorResult({ abi: standard, errorName: "Panic", args: [17n] });
-    assert.equal(await revertReasonOf({ error, output }, noLookup), "Panic(0x11)");
+    assert.equal(revertReasonOf({ error, output }, await emptyLookup), "Panic(0x11)");
   });
 
   it("uses the node's words when the call returned no data", async () => {
-    assert.equal(await revertReasonOf({ error: "out of gas" }, noLookup), "out of gas");
+    assert.equal(revertReasonOf({ error: "out of gas" }, await emptyLookup), "out of gas");
   });
 
   it("is null for a bare revert and for a call that succeeded", async () => {
-    assert.equal(await revertReasonOf({ error, output: "0x" }, noLookup), null);
-    assert.equal(await revertReasonOf({ output: "0x08c379a0" }, noLookup), null);
+    assert.equal(revertReasonOf({ error, output: "0x" }, await emptyLookup), null);
+    assert.equal(revertReasonOf({ output: "0x08c379a0" }, await emptyLookup), null);
   });
 });
 
 describe("revertReasonOf, custom errors", () => {
   it("decodes a custom error with the verified ABI of the callee", async () => {
     const deps = silentDeps();
-    deps.fetchAbi = async (address) => {
-      deps.abiCalls += 1;
-      return address === token ? erc20 : null;
-    };
-    const frame = { error, output: insufficient, to: token };
-    assert.equal(await revertReasonOf(frame, lookupFrom(deps)), named);
-    assert.equal(deps.signatureCalls, 0, "the signature registry is asked only when the ABI misses");
+    deps.fetchAbi = async (address) => (address === token ? erc20 : null);
+    const frame = revertedAt(token, insufficient);
+    assert.equal(revertReasonOf(frame, await lookupOf([frame], deps)), named);
   });
 
   it("decodes a custom error from its registered signature when no ABI is verified", async () => {
     const deps = silentDeps();
-    deps.lookupSignatures = async () => [signature];
-    const frame = { error, output: insufficient, to: token };
-    assert.equal(await revertReasonOf(frame, lookupFrom(deps)), named);
+    deps.lookupSignatures = async () => ({ [selector]: [signature] });
+    const frame = revertedAt(token, insufficient);
+    assert.equal(revertReasonOf(frame, await lookupOf([frame], deps)), named);
   });
 
   it("takes the first registered signature that decodes the data", async () => {
     const deps = silentDeps();
-    deps.lookupSignatures = async () => [
-      "not a signature(",
-      "transfer(address,uint256)",
-      signature,
-    ];
-    const frame = { error, output: insufficient, to: token };
-    assert.equal(await revertReasonOf(frame, lookupFrom(deps)), named);
+    deps.lookupSignatures = async () => ({
+      [selector]: ["not a signature(", "transfer(address,uint256)", signature],
+    });
+    const frame = revertedAt(token, insufficient);
+    assert.equal(revertReasonOf(frame, await lookupOf([frame], deps)), named);
   });
 
   it("gives the selector when neither the ABI nor a signature decodes it", async () => {
-    const output = `${selector}${"0".repeat(192)}`;
-    assert.equal(
-      await revertReasonOf({ error, output, to: token }, noLookup),
-      "custom error 0xe450d38c",
-    );
+    const frame = revertedAt(token, `${selector}${"0".repeat(192)}`);
+    assert.equal(revertReasonOf(frame, await emptyLookup), "custom error 0xe450d38c");
   });
 });
 
 describe("revertReasonOf, limits", () => {
-  it("does not decode revert data over the size limit, and makes no lookup", async () => {
+  it("does not decode revert data over the size limit, and makes no lookup for it", async () => {
     const deps = silentDeps();
-    deps.fetchAbi = async () => {
-      deps.abiCalls += 1;
-      return erc20;
-    };
-    deps.lookupSignatures = async () => {
-      deps.signatureCalls += 1;
-      return [signature];
-    };
-    const oversize = `${selector}${"00".repeat(MAX_REVERT_DATA_BYTES + 1 - 4)}` as Hex;
-    const frame = { error, output: oversize, to: token };
-    assert.equal(await revertReasonOf(frame, lookupFrom(deps)), "custom error 0xe450d38c");
+    deps.fetchAbi = async () => erc20;
+    deps.lookupSignatures = async () => ({ [selector]: [signature] });
+    const frame = revertedAt(token, paddedCustomError(selector, MAX_REVERT_DATA_BYTES + 1));
+    const lookup = await lookupOf([frame], deps);
+    assert.equal(revertReasonOf(frame, lookup), "custom error 0xe450d38c");
     assert.equal(deps.abiCalls, 0);
     assert.equal(deps.signatureCalls, 0);
   });
 
   it("tries only the first candidates of a selector", async () => {
     const wrong = Array.from({ length: MAX_SIGNATURE_CANDIDATES }, (_, index) => `wrong${index}(uint256)`);
-    const beyond = [...wrong, signature];
-    const reasonFor = (candidates: string[]) =>
-      revertReasonOf({ error, output: insufficient, to: token }, lookupFrom({ ...silentDeps(), lookupSignatures: async () => candidates }));
-    assert.equal(await reasonFor(beyond), "custom error 0xe450d38c");
-    assert.equal(await reasonFor([...wrong.slice(1), signature]), named);
+    const frame = revertedAt(token, insufficient);
+    const reasonWith = async (candidates: string[]) => {
+      const deps = silentDeps();
+      deps.lookupSignatures = async () => ({ [selector]: candidates });
+      return revertReasonOf(frame, await lookupOf([frame], deps));
+    };
+    assert.equal(await reasonWith([...wrong, signature]), "custom error 0xe450d38c");
+    assert.equal(await reasonWith([...wrong.slice(1), signature]), named);
   });
 
   it("trims a long Error(string) message and marks the cut", async () => {
     const message = "x".repeat(MAX_REASON_CHARACTERS * 2);
     const output = encodeErrorResult({ abi: standard, errorName: "Error", args: [message] });
-    const reason = await revertReasonOf({ error, output }, noLookup);
+    const reason = revertReasonOf({ error, output }, await emptyLookup);
     assert.equal(reason?.length, MAX_REASON_CHARACTERS);
     assert.equal(reason?.endsWith("…"), true);
     assert.equal(reason?.startsWith("xxx"), true);
+  });
+
+  it("gives the bare selector past the per-trace lookup budget", async () => {
+    // Each frame has its own address and selector: two keys per frame.
+    const frames = Array.from({ length: 25 }, (_, index) => {
+      const address = `0x${(index + 1).toString(16).padStart(40, "a")}`;
+      const sel = (0x10000000 + index).toString(16);
+      return revertedAt(address, `0x${sel}${"0".repeat(192)}`);
+    });
+    const deps = silentDeps();
+    deps.lookupSignatures = async (selectors) => {
+      deps.signatureCalls += selectors.length;
+      return {};
+    };
+    const lookup = await lookupOf(frames, deps);
+    assert.equal(deps.abiCalls + deps.signatureCalls, MAX_DISTINCT_LOOKUPS_PER_TRACE);
+    const last = frames[24]!;
+    assert.equal(revertReasonOf(last, lookup), `custom error 0x${(0x10000000 + 24).toString(16)}`);
   });
 });
 
 describe("revertReasonsByFrame", () => {
   it("asks each source once for a trace of many identical reverts", async () => {
     const deps = silentDeps();
+    deps.fetchAbi = async () => {
+      deps.abiCalls += 1;
+      return null;
+    };
     deps.lookupSignatures = async () => {
       deps.signatureCalls += 1;
-      return [signature];
+      return { [selector]: [signature] };
     };
-    const reverted: CallFrame = { error, output: insufficient, to: token };
-    const root: CallFrame = { calls: Array.from({ length: 50 }, () => ({ ...reverted })) };
-    const reasons = await revertReasonsByFrame(root, lookupFrom(deps));
-    for (const child of root.calls ?? []) {
+    const children = Array.from({ length: 50 }, () => revertedAt(token, insufficient));
+    const root = { calls: children } as CallFrame;
+    const reasons = revertReasonsByFrame(root, await lookupOf(children, deps));
+    for (const child of children) {
       assert.equal(reasons.get(child), named);
     }
     assert.equal(deps.abiCalls, 1);
     assert.equal(deps.signatureCalls, 1);
   });
 
-  it("keys the ABI lookup by chain, so one address on two chains is two lookups", async () => {
+  it("reads the ABI of the chain the trace ran on", async () => {
     const deps = silentDeps();
-    const lookup = lookupFrom(deps);
-    await runWithChain(1, () => lookup.abiFor(token));
-    await runWithChain(1, () => lookup.abiFor(token));
-    await runWithChain(369, () => lookup.abiFor(token));
-    assert.equal(deps.abiCalls, 2);
+    const frame = revertedAt(token, insufficient);
+    const lookup = await runWithChain(1, () => lookupOf([frame], deps));
+    assert.equal(deps.abiCalls, 1);
+    assert.equal(lookup.abiFor(token), null);
   });
 
   it("includes the root, which is the transaction's own reason", async () => {
-    const root: CallFrame = { error, output: insufficient, to: token };
-    const reasons = await revertReasonsByFrame(root, lookupFrom(silentDeps()));
+    const root = revertedAt(token, insufficient) as CallFrame;
+    const reasons = revertReasonsByFrame(root, await emptyLookup);
     assert.equal(reasons.get(root), "custom error 0xe450d38c");
   });
 });
