@@ -9,6 +9,7 @@ import { ExplorerLink } from "./ExplorerLink";
 import { TxGasInfo } from "./TxGasInfo";
 import { formatTimestamp } from "./BlockView/formatters";
 import { AddToWorkspaceButton } from "../workspace/AddToWorkspaceButton";
+import { OtterscanLink } from "./OtterscanLink";
 import { MiddleTruncate } from "../primitives/MiddleTruncate";
 import { ResolvedAmount } from "../primitives/ResolvedAmount";
 import { DataTable, type Column } from "../primitives/DataTable";
@@ -247,6 +248,7 @@ export default function BlockView({
           </span>
           {/* Block nav */}
           <div className="flex items-center gap-tight ml-auto">
+            <OtterscanLink kind="block" value={block.number} />
             <AddToWorkspaceButton kind="block" value={block.number} />
             <button
               onClick={() => {

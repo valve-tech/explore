@@ -1,3 +1,11 @@
+## 2026-12-31 Otterscan links on tx, address, and block pages
+
+- chains.ts holds `otterscanBaseUrl` for chains 1, 369, 943, and 11155111. lib/otterscan.ts builds `<base>/<kind>/<value>`; a chain without a site gets no link.
+- Links sit beside the action bar on TxDetail and AddressHeader, and in the BlockView header. They open in a new tab with rel="noopener noreferrer".
+- Not linked: the bare /address and /token routes (MultiChainAddressView has no per-chain section; contract pages use ContractView and were left out). The bare all-chain block number renders BlockHeightView, so it has no link.
+- A block link uses the decimal number from the loaded block, never a hash.
+- Browser check: vite preview on 4173 with Playwright routing /api to explore.valve.city. Tx, address at 1440 and 375 px: link present, no console errors, no horizontal overflow.
+
 ## 2026-12-29 Gas oracle 0.24.1
 
 - packages/api upgraded from 0.16.0 (6bea7b1); image published. Production runs the pinned image until the valve repository's explorer-a943 pin moves (handed to the valve session).

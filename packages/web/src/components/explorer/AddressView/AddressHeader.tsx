@@ -2,6 +2,7 @@ import type { AddressInfo } from "../../../api/explorer";
 import { formatPLS } from "../format";
 import { EntityActionBar } from "../../EntityActionBar";
 import { AddToWorkspaceButton } from "../../workspace/AddToWorkspaceButton";
+import { OtterscanLink } from "../OtterscanLink";
 import { useActiveChainId } from "../../../lib/activeChain";
 import { chainSymbol } from "../../../lib/chains";
 
@@ -53,6 +54,7 @@ export function AddressHeader({
               value={address}
               omit={["explorer"]}
             />
+            <OtterscanLink kind="address" value={address} />
             <AddToWorkspaceButton kind="address" value={address} />
           </div>
         </div>
