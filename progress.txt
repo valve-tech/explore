@@ -6,6 +6,12 @@
 - A block link uses the decimal number from the loaded block, never a hash.
 - Browser check: vite preview on 4173 with Playwright routing /api to explore.valve.city. Tx, address at 1440 and 375 px: link present, no console errors, no horizontal overflow.
 
+## 2026-12-31 Custom revert errors show their name
+
+- A failed call whose revert data is a custom error now reads as `ERC20InsufficientBalance(0x…, 5, 10)`. The name comes from the callee's verified ABI (chain-scoped through fetchAbi), then from the first registered signature that decodes the data, then falls back to `custom error 0x<selector>`.
+- revertReasonOf is async and takes a RevertLookup. createRevertLookup memoizes per request: ABI keyed by chain id and address, signatures keyed by selector. revertReasonsByFrame returns a reason per frame for the whole trace.
+- Verified live: chain 1 tx 0xf48a9cce…addbf8 returns the named error on the internal call.
+- Caveat: a DELEGATECALL reverts with the proxy's `to`, so the ABI lookup targets the proxy and may miss; the signature path still covers it.
 ## 2026-12-29 Gas oracle 0.24.1
 
 - packages/api upgraded from 0.16.0 (6bea7b1); image published. Production runs the pinned image until the valve repository's explorer-a943 pin moves (handed to the valve session).

@@ -4,7 +4,10 @@ import {
   flattenInternalCalls,
   type InternalTransactionView,
 } from "./internalTransactions/transforms.js";
-import { revertReasonOf } from "./internalTransactions/revertReason.js";
+import {
+  prefetchRevertLookup,
+  revertReasonsByFrame,
+} from "./internalTransactions/revertReason.js";
 import {
   attachSignatures,
   type InternalTransactionWithSignature,
@@ -74,7 +77,11 @@ export async function getInternalTransactions(
 
   if (isTraceUnavailable(root)) return unavailable();
 
-  const rows = flattenInternalCalls(root);
+  // Each reason may name a custom error from its contract's ABI or the
+  // signature registry. Every lookup is resolved once for the whole trace
+  // before any reason is decoded.
+  const reasons = revertReasonsByFrame(root, await prefetchRevertLookup(root));
+  const rows = flattenInternalCalls(root, reasons);
 
   // Best-effort function names for the call tree. The lookup is cached and
   // batched over the page's DISTINCT selectors, so a 200-call trace of a
@@ -90,7 +97,7 @@ export async function getInternalTransactions(
   return {
     transactions: attachSignatures(rows, summaries),
     available: true,
-    revertReason: revertReasonOf(root),
+    revertReason: reasons.get(root) ?? null,
   };
 }
 
