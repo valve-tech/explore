@@ -48,6 +48,11 @@ export interface ChainInfo {
   burnsBaseFee?: boolean;
   /** CAIP-2 identity. Drives the /{namespace}/{reference}/… route prefix. */
   caip2: Caip2;
+  /**
+   * Origin of this chain's Otterscan site, with no trailing slash. Absent for a
+   * chain with no Otterscan site, and that chain gets no Otterscan link.
+   */
+  otterscanBaseUrl?: string;
 }
 
 export const CHAINS: ChainInfo[] = [
@@ -59,6 +64,7 @@ export const CHAINS: ChainInfo[] = [
     testnet: false,
     burnsBaseFee: true,
     caip2: { namespace: "eip155", reference: "1" },
+    otterscanBaseUrl: "https://evm-1-otter.valve.city",
   },
   {
     id: 369,
@@ -68,6 +74,7 @@ export const CHAINS: ChainInfo[] = [
     testnet: false,
     burnsBaseFee: true,
     caip2: { namespace: "eip155", reference: "369" },
+    otterscanBaseUrl: "https://evm-369-otter.valve.city",
   },
   {
     id: 943,
@@ -77,6 +84,7 @@ export const CHAINS: ChainInfo[] = [
     testnet: true,
     burnsBaseFee: true,
     caip2: { namespace: "eip155", reference: "943" },
+    otterscanBaseUrl: "https://evm-943-otter.valve.city",
   },
   {
     id: 11155111,
@@ -86,6 +94,7 @@ export const CHAINS: ChainInfo[] = [
     testnet: true,
     burnsBaseFee: true,
     caip2: { namespace: "eip155", reference: "11155111" },
+    otterscanBaseUrl: "https://evm-11155111-otter.valve.city",
   },
 ];
 

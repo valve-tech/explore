@@ -13,6 +13,7 @@ import { InternalTxSection } from "./TxDetail/InternalTxSection";
 import { TokenTransfersSection } from "./TxDetail/TokenTransfersSection";
 import { RawDataSection } from "./TxDetail/RawDataSection";
 import { EntityActionBar } from "../EntityActionBar";
+import { OtterscanLink } from "./OtterscanLink";
 import { AddToWorkspaceButton } from "../workspace/AddToWorkspaceButton";
 import { NextStepsRail } from "./TxDetail/NextStepsRail";
 import { AddressFocusSection } from "./TxDetail/AddressFocusSection";
@@ -112,6 +113,7 @@ export default function TxDetail({ hash, onNavigate }: TxDetailProps) {
           contractAddress={tx.to}
           omit={["explorer"]}
         />
+        <OtterscanLink kind="tx" value={hash} />
         <AddToWorkspaceButton kind="tx" value={hash} />
       </div>
       {isPending && (
