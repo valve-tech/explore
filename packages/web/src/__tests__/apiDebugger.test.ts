@@ -54,8 +54,7 @@ describe("fetchTrace", () => {
   });
 
   it("extracts the error string from a JSON error body", async () => {
-    // parseError unwraps `{error}` to the bare string; the re-parse of that
-    // string isn't JSON, so debugAvailable stays undefined (real behavior).
+    // The body is parsed once, so debugAvailable survives beside the error.
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       errRes(JSON.stringify({ error: "no debug node", debugAvailable: false })),
     );
@@ -63,7 +62,8 @@ describe("fetchTrace", () => {
     expect(out).toEqual({
       ok: false,
       error: "no debug node",
-      debugAvailable: undefined,
+      debugAvailable: false,
+      busy: false,
     });
   });
 
@@ -86,15 +86,20 @@ describe("fetchTrace", () => {
       ok: false,
       error: "plain failure",
       debugAvailable: undefined,
+      busy: false,
     });
   });
 
   it("handles an error body that parses to a non-object (JSON number)", async () => {
-    // parseError → "42"; the caller re-parses to 42, a non-object, so the
-    // `typeof body === "object"` guards take their false branch.
+    // "42" parses to a number, not an object, so no field is read from it.
     vi.spyOn(globalThis, "fetch").mockResolvedValue(errRes("42"));
     const out = await fetchTrace(HASH);
-    expect(out).toEqual({ ok: false, error: "42", debugAvailable: undefined });
+    expect(out).toEqual({
+      ok: false,
+      error: "42",
+      debugAvailable: undefined,
+      busy: false,
+    });
   });
 });
 
