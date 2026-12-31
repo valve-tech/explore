@@ -15,6 +15,7 @@
 import { getChain } from "../chains/registry.js";
 import { getRpcClient } from "../chains/clients.js";
 import { dedupePromise } from "../../lib/dedupePromise.js";
+import { mapWithConcurrency } from "../../lib/mapWithConcurrency.js";
 import {
   aggregateMiners,
   aggregateWindow,
@@ -37,24 +38,6 @@ export const CACHE_CAP = 2560;
 export const MAX_LIMIT = 2048;
 const HEAD_TTL_MS = 4_000; // sub-block-time; head is topped up at most this often
 const FETCH_CONCURRENCY = 10;
-
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let cursor = 0;
-  async function worker(): Promise<void> {
-    while (cursor < items.length) {
-      const i = cursor++;
-      out[i] = await fn(items[i]!);
-    }
-  }
-  const n = Math.min(concurrency, items.length);
-  await Promise.all(Array.from({ length: n }, () => worker()));
-  return out;
-}
 
 export interface CacheDeps {
   getHead: () => Promise<bigint>;
