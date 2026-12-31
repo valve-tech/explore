@@ -1,6 +1,5 @@
 import { formatEther } from "viem";
 import type { CallFrame } from "../../tracer.js";
-import { revertReasonOf } from "./revertReason.js";
 
 /**
  * Pure flattening of a debug_traceTransaction call tree into the
@@ -50,7 +49,11 @@ function hexToDecimal(hex: string | undefined): string {
   }
 }
 
-function mapFrame(frame: CallFrame, depth: number): InternalTransactionView {
+function mapFrame(
+  frame: CallFrame,
+  depth: number,
+  revertReason: string | null,
+): InternalTransactionView {
   const value = hexToDecimal(frame.value);
   return {
     from: frame.from ?? "",
@@ -64,7 +67,7 @@ function mapFrame(frame: CallFrame, depth: number): InternalTransactionView {
     output: frame.output ?? "0x",
     errCode: frame.error ?? "",
     isError: frame.error ? "1" : "0",
-    revertReason: revertReasonOf(frame),
+    revertReason,
     depth,
   };
 }
@@ -76,14 +79,18 @@ function mapFrame(frame: CallFrame, depth: number): InternalTransactionView {
  * Depth-first order plus a depth number is a lossless encoding of the tree:
  * a row's parent is the nearest earlier row with a smaller depth. The list
  * stays flat, so every existing consumer keeps working unchanged.
+ *
+ * `revertReasons` carries the reason for each call, looked up beforehand by
+ * `revertReasonsByFrame`. A call missing from it has no reason.
  */
 export function flattenInternalCalls(
   root: CallFrame,
+  revertReasons: ReadonlyMap<CallFrame, string | null> = new Map(),
 ): InternalTransactionView[] {
   const out: InternalTransactionView[] = [];
   const walk = (frame: CallFrame, depth: number): void => {
     for (const child of frame.calls ?? []) {
-      out.push(mapFrame(child, depth));
+      out.push(mapFrame(child, depth, revertReasons.get(child) ?? null));
       walk(child, depth + 1);
     }
   };
