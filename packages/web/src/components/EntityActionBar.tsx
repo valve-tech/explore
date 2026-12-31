@@ -42,7 +42,7 @@ function actionsFor(
 ): Action[] {
   if (kind === "tx") {
     const list: Action[] = [
-      { id: "debug", label: "Debug", icon: "heroicons:bug-ant", href: toolPath(chainId, `/debugger/${value}`), primary: true },
+      { id: "debug", label: "Debug", icon: "heroicons:bug-ant", href: toolPath(chainId, `/debugger/${value}/calltree`), primary: true },
       { id: "fork", label: "Fork from here", icon: "heroicons:arrows-right-left", href: toolPath(chainId, `/fork?fromTx=${value}`) },
       { id: "explorer", label: "Open in Explorer", icon: "heroicons:magnifying-glass", href: scanPath("tx", value, chainId) },
     ];

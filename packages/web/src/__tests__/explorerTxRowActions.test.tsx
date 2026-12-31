@@ -40,7 +40,7 @@ describe("<TxRowActions />", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Debug this transaction" }),
     );
-    expect(mockNavigate).toHaveBeenCalledWith(`/eip155/369/debugger/${HASH}`);
+    expect(mockNavigate).toHaveBeenCalledWith(`/eip155/369/debugger/${HASH}/calltree`);
   });
 
   it("navigates to a fork seeded from the tx", () => {
