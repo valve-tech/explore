@@ -13,7 +13,7 @@ import { renderHook, act } from "@testing-library/react";
 
 vi.mock("../lib/apiBase", () => ({ wsUrl: (p: string) => `ws://test${p}` }));
 
-import { useAlertWebSocket } from "../hooks/useAlertWebSocket";
+import { useAlertWebSocket, MAX_FAILED_ATTEMPTS } from "../hooks/useAlertWebSocket";
 
 type Handler = (ev: unknown) => void;
 
@@ -138,6 +138,34 @@ describe("useAlertWebSocket", () => {
       vi.advanceTimersByTime(5000);
     });
     expect(FakeWebSocket.instances).toHaveLength(2); // reconnected
+  });
+
+  it("gives up after three attempts in a row that never opened", () => {
+    renderHook(() => useAlertWebSocket());
+    for (let attempt = 1; attempt < MAX_FAILED_ATTEMPTS; attempt++) {
+      act(() => latest().emit("close"));
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
+    expect(FakeWebSocket.instances).toHaveLength(MAX_FAILED_ATTEMPTS);
+    act(() => latest().emit("close"));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(FakeWebSocket.instances).toHaveLength(MAX_FAILED_ATTEMPTS);
+  });
+
+  it("keeps reconnecting after a socket that had opened", () => {
+    renderHook(() => useAlertWebSocket());
+    for (let attempt = 0; attempt < MAX_FAILED_ATTEMPTS + 2; attempt++) {
+      act(() => latest().emit("open"));
+      act(() => latest().emit("close"));
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
+    expect(FakeWebSocket.instances).toHaveLength(MAX_FAILED_ATTEMPTS + 3);
   });
 
   it("clears a pending reconnect timer on unmount", () => {
