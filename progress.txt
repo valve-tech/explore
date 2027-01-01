@@ -1,3 +1,15 @@
+## 2027-01-01 Public call tree is live in production (9a88b00)
+
+- Production runs 9a88b00 on direct-a-evm-943. The owner told this session to run the valve deploy steps itself. Monorepo commits 186276c18, 60f53ad83, f04407eb0, 5b28ff020, and f5e76c468 are signed and NOT pushed; valve's master carries 20+ other unpushed commits, so never push it from here.
+- The Caddy gate (monorepo deploy/explorer/a943/caddy/explore.valve.city.conf) opens only GET /api/debug/tx/0x<64 hex>/trace. It closes /api/simulate-bundle (the regexp now ends with (/|-|$)) and /ws. CF-Connecting-IP becomes X-Forwarded-For only for peers in Cloudflare's ranges, because the origin also answers direct connections and the header is forgeable there.
+- trace.env (scripts/explorer-a943.sh trace-env) sets TRACE_FORK_FALLBACK=off and TRUST_PROXY=1. Checked live: the per-IP cap returns 429 on the 30th request in a minute; opcodes, gas-profile, and simulate-bundle return 403.
+- The web app opened /ws/alerts on every page and retried every 5 s forever. It now stops after 3 attempts in a row that never opened (MAX_FAILED_ATTEMPTS). Checked live: 3 attempts in 30 s.
+- Otterscan config probe: job blackbox-otter-config plus rules OtterscanConfigWrong and OtterscanConfigProbeMissing on valve-prod. All 4 probe_success series read 1.
+- Open:
+  - Staging Caddy (f04407eb0) is committed but not deployed: step explorer-a943-staging-site.
+  - The Debugger page still requests the closed opcode and gas-profile routes, so the console shows two 403s.
+  - Plan #166 retires direct-a-evm-943, the Explore host. Its tasks 6-8 belong to this repository and wait on owner Decision A.
+
 ## 2026-12-31 Otterscan links on tx, address, and block pages
 
 - chains.ts holds `otterscanBaseUrl` for chains 1, 369, 943, and 11155111. lib/otterscan.ts builds `<base>/<kind>/<value>`; a chain without a site gets no link.
