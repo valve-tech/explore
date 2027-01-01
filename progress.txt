@@ -6,7 +6,7 @@
 - The web app opened /ws/alerts on every page and retried every 5 s forever. It now stops after 3 attempts in a row that never opened (MAX_FAILED_ATTEMPTS). Checked live: 3 attempts in 30 s.
 - Otterscan config probe: job blackbox-otter-config plus rules OtterscanConfigWrong and OtterscanConfigProbeMissing on valve-prod. All 4 probe_success series read 1.
 - Open:
-  - Staging Caddy (f04407eb0) is committed but not deployed: step explorer-a943-staging-site.
+  - Staging Caddy (f04407eb0) is deployed (plan explorer-a943-staging-deploy, step explorer-a943-staging-site); simulate-bundle and /ws return 403 there.
   - The Debugger page still requests the closed opcode and gas-profile routes, so the console shows two 403s.
   - Plan #166 retires direct-a-evm-943, the Explore host. Its tasks 6-8 belong to this repository and wait on owner Decision A.
 
